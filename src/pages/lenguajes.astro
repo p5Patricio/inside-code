@@ -1,0 +1,62 @@
+---
+import Base from '@/layouts/Base.astro';
+import Chapter from '@/components/Chapter.astro';
+import RaceLesson from '@/lessons/race/RaceLesson';
+import TypingLesson from '@/lessons/typing/TypingLesson';
+import PackagingLesson from '@/lessons/packaging/PackagingLesson';
+import FitLesson from '@/lessons/fit/FitLesson';
+import RuntimeLesson from '@/lessons/runtime/RuntimeLesson';
+
+const early = { rootMargin: '400px' };
+---
+
+<Base
+  world="blue"
+  title="Lenguajes de programación, en piezas | Encaja"
+  description="Python, JavaScript, TypeScript, Java, C#, Go y Rust: cómo llega cada uno al procesador, dónde atrapa tus errores y para qué conviene."
+>
+  <div class="page-intro page-intro--split">
+    <h1>Todos llegan al procesador. Cambia cuándo se traducen.</h1>
+    <p>Cada esfera es una línea de tu programa. Ponlas a correr y fíjate en qué momento se vuelven cubos.</p>
+  </div>
+  <RaceLesson client:load />
+  <div class="chapter__notes">
+    <div>
+      <h2 class="h3">¿Por qué Rust no gana siempre?</h2>
+      <p>La primera vez paga toda la traducción por adelantado. Cambia a "Las siguientes" y verás la ventaja: la traducción ya está hecha.</p>
+    </div>
+    <div>
+      <h2 class="h3">Interpretado no significa lento</h2>
+      <p>JavaScript empieza interpretado y el motor compila lo que más se repite. Por eso acelera a media carrera.</p>
+    </div>
+    <div>
+      <h2 class="h3">¿Y Python no genera bytecode?</h2>
+      <p>Sí, también pasa por una forma intermedia, pero lo hace solo y en el momento de ejecutar. Tú nunca lo compilas a mano.</p>
+    </div>
+  </div>
+
+  <Chapter id="tipos" title="¿Quién detiene un error de tipos?">
+    <Fragment slot="lead">Un tipo dice qué clase de dato es algo: texto, número, fecha. La diferencia entre lenguajes está en cuándo lo revisan.</Fragment>
+    <TypingLesson client:visible={early} />
+  </Chapter>
+
+  <Chapter id="exe" title="¿Qué hay dentro de un .exe?">
+    <Fragment slot="lead">Un .exe es una caja que Windows sabe abrir. Rust la llena de cubos. Python y JavaScript tienen que meter también a su traductor.</Fragment>
+    <PackagingLesson client:visible={early} />
+  </Chapter>
+
+  <Chapter id="usos" title="¿Qué lenguaje sirve para qué?">
+    <Fragment slot="lead">No hay un mejor lenguaje, hay uno que te pone menos obstáculos para lo que quieres hacer. Elige una meta y mira cuáles crecen.</Fragment>
+    <FitLesson client:visible={early} />
+  </Chapter>
+
+  <Chapter id="entornos" title="¿Por qué JavaScript necesita Node.js?">
+    <Fragment slot="lead">El motor sabe ejecutar JavaScript, pero solo puede tocar aquello a lo que lo conectes. Cámbialo de lugar y cambia lo que puede hacer.</Fragment>
+    <RuntimeLesson client:visible={early} />
+  </Chapter>
+
+  <a class="next-route" href="/web" data-world="white">
+    <span class="next-route__title">Ahora mira qué pasa cuando abres una página</span>
+    <span>Sigue con desarrollo web</span>
+  </a>
+</Base>
