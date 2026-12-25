@@ -1,0 +1,179 @@
+import { Canvas, useThree } from '@react-three/fiber';
+import { Component, createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { WORLDS, type World, type WorldPalette } from './palette';
+
+interface SceneInfo {
+  world: World;
+  colors: WorldPalette;
+  /** True when the lanes run towards the viewer because the stage is tall. */
+  turned: boolean;
+}
+
+const SceneContext = createContext<SceneInfo>({ world: 'blue', colors: WORLDS.blue, turned: false });
+export const useSceneInfo = () => useContext(SceneContext);
+
+export interface Bounds {
+  center: [number, number, number];
+  size: [number, number, number];
+}
+
+interface StageProps {
+  world: World;
+  bounds: Bounds;
+  /** Direction from the scene to the camera. */
+  view?: [number, number, number];
+  /** Text alternative: what the scene shows right now. */
+  label: string;
+  /** Rotates the scene a quarter turn when the stage is taller than wide. */
+  turnWhenTall?: boolean;
+  /** Moves the scene on screen, as a fraction of the stage: [right, down]. */
+  shift?: [number, number];
+  className?: string;
+  children: ReactNode;
+}
+
+const DEFAULT_VIEW: [number, number, number] = [-0.32, 0.82, 1];
+
+export function Stage({ world, bounds, view = DEFAULT_VIEW, label, turnWhenTall = false, shift = [0, 0], className = '', children }: StageProps) {
+  const [supported, setSupported] = useState<boolean | null>(null);
+  useEffect(() => setSupported(canUseWebGL()), []);
+
+  return (
+    <div className={`stage ${className}`} role="img" aria-label={label}>
+      {supported === false && <StageFallback />}
+      {supported && (
+        <StageBoundary>
+          <Canvas
+            aria-hidden="true"
+            shadows="percentage"
+            frameloop="demand"
+            dpr={[1, 1.75]}
+            camera={{ fov: 18, near: 1, far: 200 }}
+            gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
+          >
+            <SceneRoot world={world} bounds={bounds} view={view} turnWhenTall={turnWhenTall} shift={shift}>
+              {children}
+            </SceneRoot>
+          </Canvas>
+        </StageBoundary>
+      )}
+    </div>
+  );
+}
+
+function SceneRoot({ world, bounds, view, turnWhenTall, shift, children }: Required<Omit<StageProps, 'label' | 'className'>>) {
+  const size = useThree((s) => s.size);
+  const turned = turnWhenTall && size.width / size.height < 1;
+  const colors = WORLDS[world];
+  const info = useMemo(() => ({ world, colors, turned }), [world, colors, turned]);
+  const [w, h, d] = bounds.size;
+  const reach = Math.max(w, d) / 2 + 1.5;
+
+  return (
+    <SceneContext.Provider value={info}>
+      <FitCamera bounds={bounds} view={view} turned={turned} shift={shift} />
+      <SoftEnvironment />
+      <hemisphereLight args={['#ffffff', world === 'blue' ? '#2a6cff' : '#dfeaff', world === 'blue' ? 0.55 : 0.75]} />
+      <directionalLight
+        castShadow
+        intensity={3}
+        position={[-reach * 0.55, h + reach * 1.3, reach * 0.75]}
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+        shadow-radius={5}
+      >
+        <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach, -reach, 0.1, reach * 5]} />
+      </directionalLight>
+      <mesh rotation-x={-Math.PI / 2} position-y={-0.002} receiveShadow>
+        <planeGeometry args={[120, 120]} />
+        <shadowMaterial color={colors.shadow} opacity={colors.shadowOpacity} />
+      </mesh>
+      <group rotation-y={turned ? -Math.PI / 2 : 0}>{children}</group>
+    </SceneContext.Provider>
+  );
+}
+
+/** Places the camera at the exact distance where the bounds fill the stage. */
+function FitCamera({ bounds, view, turned, shift }: { bounds: Bounds; view: [number, number, number]; turned: boolean; shift: [number, number] }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
+  const key = [...bounds.center, ...bounds.size, ...view, ...shift].join();
+
+  useLayoutEffect(() => {
+    const spin = new THREE.Matrix4().makeRotationY(turned ? -Math.PI / 2 : 0);
+    const center = new THREE.Vector3(...bounds.center).applyMatrix4(spin);
+    // A turned lane is long and narrow: look from higher so it reads as a column.
+    const direction = new THREE.Vector3(...(turned ? [-0.12, 1.5, 1] as const : view)).normalize();
+    const forward = direction.clone().negate();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward);
+
+    const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tanX = tanY * (size.width / size.height);
+    let distance = 0;
+    for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {
+      const corner = new THREE.Vector3(bounds.size[0] * sx, bounds.size[1] * sy, bounds.size[2] * sz).applyMatrix4(spin);
+      const depth = corner.dot(direction);
+      distance = Math.max(distance, Math.abs(corner.dot(right)) / tanX + depth, Math.abs(corner.dot(up)) / tanY + depth);
+    }
+
+    camera.position.copy(center).addScaledVector(direction, distance * 1.03);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(center);
+    camera.aspect = size.width / size.height;
+    if (shift[0] || shift[1]) {
+      camera.setViewOffset(size.width, size.height, -shift[0] * size.width, -shift[1] * size.height, size.width, size.height);
+    } else {
+      camera.clearViewOffset();
+    }
+    camera.updateProjectionMatrix();
+    invalidate();
+    // `key` stands for the array props, which change identity on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera, size, turned, key, invalidate]);
+
+  return null;
+}
+
+function SoftEnvironment() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useLayoutEffect(() => {
+    const generator = new THREE.PMREMGenerator(gl);
+    const target = generator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = target.texture;
+    scene.environmentIntensity = 0.34;
+    return () => {
+      scene.environment = null;
+      target.dispose();
+      generator.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
+function canUseWebGL() {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
+const StageFallback = () => (
+  <p className="stage__fallback">Tu navegador no puede mostrar la escena 3D. Los controles y las explicaciones siguen funcionando.</p>
+);
+
+class StageBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <StageFallback /> : this.props.children;
+  }
+}

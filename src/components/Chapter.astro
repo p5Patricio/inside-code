@@ -1,0 +1,16 @@
+---
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+---
+
+<section class="chapter" id={id} aria-labelledby={`${id}-titulo`}>
+  <header class="chapter__head">
+    <h2 id={`${id}-titulo`}>{title}</h2>
+    <p><slot name="lead" /></p>
+  </header>
+  <slot />
+  {Astro.slots.has('notes') && <div class="chapter__notes"><slot name="notes" /></div>}
+</section>
