@@ -39,3 +39,7 @@ Set `SITE_URL` when building to add canonical, language and Open Graph URLs. Set
 - Every text is written as `c('español', 'English')`. Leaving a language out fails `pnpm check`.
 - Every section needs at least one source in `src/domain/sources.ts`, and tests enforce it. Update `CHECKED_ON` when you review the links.
 - What no source backs is left out, or marked as our own judgement.
+
+## Publishing
+
+Every push to `main` runs the checks and publishes the site with GitHub Pages (`.github/workflows/deploy.yml`). The workflow reads the address from the Pages settings, so a custom domain needs no code change, only a new run.
