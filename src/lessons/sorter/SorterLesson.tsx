@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type * as THREE from 'three';
+import { localized, useT } from '@/i18n/react';
+import { c, type Copy } from '@/i18n/text';
 import { Stage, useSceneInfo } from '@/scene/Stage';
 import { Block, Engraving, HoledBlock, Plastic, holeFor } from '@/scene/parts';
 import { pieceGeometry, shapePiece } from '@/scene/pieceGeometry';
@@ -8,14 +10,19 @@ import { MACHINE_CODE } from '@/scene/palette';
 import { MachineButton, RunButton } from '@/ui/controls';
 import { CPU_HEIGHT, PUSH_TIME, RADIUS, TRANSLATE_TIME, sorterPose, type SorterPhase } from './pose';
 
-const CAPTIONS: Record<SorterPhase, string> = {
-  resting: 'Esta esfera es una línea de código. Intenta meterla en el procesador.',
-  pushing: 'No entra. El procesador no sabe leer Python, JavaScript ni Rust.',
-  translating: 'Un traductor la convierte en código máquina…',
-  inside: 'Encaja. Es la misma instrucción, escrita como la entiende un procesador Intel: guarda un 5.',
+const CAPTIONS: Record<SorterPhase, Copy> = {
+  resting: c('Esta esfera es una línea de código. Intenta meterla en el procesador.', 'This sphere is a line of code. Try to push it into the processor.'),
+  pushing: c('No entra. El procesador no sabe leer Python, JavaScript ni Rust.', 'It does not fit. The processor cannot read Python, JavaScript or Rust.'),
+  translating: c('Un traductor la convierte en código máquina…', 'A translator turns it into machine code…'),
+  inside: c('Encaja. Es la misma instrucción, escrita como la entiende un procesador Intel: guarda un 5.', 'It fits. It is the same instruction, written the way an Intel processor understands it: store a 5.'),
 };
 
-export default function SorterLesson() {
+const BOUNCED = c('Rebotó. Hace falta alguien que la traduzca antes.', 'It bounced. Someone has to translate it first.');
+
+export default localized(SorterLesson);
+
+function SorterLesson() {
+  const t = useT();
   const [phase, setPhase] = useState<SorterPhase>('resting');
   const [tried, setTried] = useState(false);
   const [narrow, setNarrow] = useState(false);
@@ -34,7 +41,7 @@ export default function SorterLesson() {
     setPhase('pushing');
   };
   const finish = (ended: SorterPhase) => setPhase(ended === 'translating' ? 'inside' : 'resting');
-  const caption = phase === 'resting' && tried ? 'Rebotó. Hace falta alguien que la traduzca antes.' : CAPTIONS[phase];
+  const caption = t(phase === 'resting' && tried ? BOUNCED : CAPTIONS[phase]);
   const translated = phase === 'inside';
 
   return (
@@ -42,7 +49,7 @@ export default function SorterLesson() {
       <Stage
         world="blue"
         className="sorter__stage"
-        label={translated ? 'Un cubo cian encajado en el hueco cuadrado del procesador.' : 'Una esfera amarilla atorada sobre el hueco cuadrado de un procesador.'}
+        label={t(translated ? c('Un cubo cian encajado en el hueco cuadrado del procesador.', 'A cyan cube fitted into the square hole of the processor.') : c('Una esfera amarilla atorada sobre el hueco cuadrado de un procesador.', 'A yellow sphere stuck on top of the square hole of a processor.'))}
         bounds={{ center: [0, 1.35, 0], size: [4.3, 3.2, 4.3] }}
         view={[-0.5, 0.62, 1]}
         shift={narrow ? [0, 0.02] : [0.21, 0.06]}
@@ -56,11 +63,11 @@ export default function SorterLesson() {
         <p className="sorter__caption" aria-live="polite">{caption}</p>
         <div className="actions">
           {translated ? (
-            <RunButton onClick={() => { setPhase('resting'); setTried(false); }}>Sacar y repetir</RunButton>
+            <RunButton onClick={() => { setPhase('resting'); setTried(false); }}>{t(c('Sacar y repetir', 'Take it out and repeat'))}</RunButton>
           ) : (
             <>
-              <RunButton onClick={push} disabled={phase !== 'resting'}>Empujar la esfera</RunButton>
-              <MachineButton onClick={() => setPhase('translating')} disabled={phase !== 'resting'}>Traducirla</MachineButton>
+              <RunButton onClick={push} disabled={phase !== 'resting'}>{t(c('Empujar la esfera', 'Push the sphere'))}</RunButton>
+              <MachineButton onClick={() => setPhase('translating')} disabled={phase !== 'resting'}>{t(c('Traducirla', 'Translate it'))}</MachineButton>
             </>
           )}
         </div>
@@ -74,6 +81,7 @@ const PIN_SLOTS = [-1.08, -0.54, 0, 0.54, 1.08];
 const HALF = 1.7;
 
 function SorterScene({ phase, onPush, onEnd }: { phase: SorterPhase; onPush: () => void; onEnd: (phase: SorterPhase) => void }) {
+  const t = useT();
   const { colors } = useSceneInfo();
   const piece = useRef<THREE.Mesh>(null);
   const ring = useRef<THREE.Group>(null);
@@ -107,7 +115,7 @@ function SorterScene({ phase, onPush, onEnd }: { phase: SorterPhase; onPush: () 
     <>
       <Block size={[4.1, 0.22, 4.1]} color={colors.base} radius={0.1} />
       <HoledBlock size={[HALF * 2, CPU_HEIGHT - 0.22, HALF * 2]} position={[0, 0.22, 0]} color={colors.body} holes={[[0, 0]]} holeHalf={holeFor(RADIUS)} />
-      <Engraving text="Procesador" position={[0, 0.8, HALF + 0.005]} size={0.34} color={colors.deep} face="front" fixed />
+      <Engraving text={t(c('Procesador', 'Processor'))} position={[0, 0.8, HALF + 0.005]} size={0.34} color={colors.deep} face="front" fixed />
       {[0, 1, 2, 3].map((side) => (
         <group key={side} rotation-y={(side * Math.PI) / 2}>
           {PIN_SLOTS.map((x, i) => (
@@ -136,7 +144,7 @@ function SorterScene({ phase, onPush, onEnd }: { phase: SorterPhase; onPush: () 
       </mesh>
       <group ref={ring}>
         <HoledBlock size={[2.5, 0.62, 2.5]} color={colors.deep} holes={[[0, 0]]} holeHalf={0.9} pit={null} />
-        <Engraving text="Traductor" position={[0, 0.3, 1.26]} size={0.3} face="front" fixed />
+        <Engraving text={t(c('Traductor', 'Translator'))} position={[0, 0.3, 1.26]} size={0.3} face="front" fixed />
       </group>
     </>
   );

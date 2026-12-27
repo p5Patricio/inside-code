@@ -1,14 +1,21 @@
+---
+import { c, translate, type Locale } from '@/i18n/text';
+
+const t = translate((Astro.currentLocale ?? 'es') as Locale);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
 <footer class="site-footer">
   <div class="site-footer__agency">
-    <h2>¿Ya sabes qué pieza te falta?</h2>
-    <p>Encaja es un proyecto de Symmetrical Code, un estudio de desarrollo de software en Guanajuato, México. Si tienes una idea, la construimos contigo.</p>
-    <a class="button button--machine" href="https://www.symmetricalcode.com/">Cuéntanos tu proyecto</a>
+    <h2>{t(c('¿Ya sabes qué pieza te falta?', 'Do you know which piece you are missing?'))}</h2>
+    <p>{t(c('Encaja es un proyecto de Symmetrical Code, un estudio de desarrollo de software en Guanajuato, México. Si tienes una idea, la construimos contigo.', 'Encaja is a project by Symmetrical Code, a software development studio in Guanajuato, Mexico. If you have an idea, we build it with you.'))}</p>
+    <a class="button button--machine" href="https://www.symmetricalcode.com/">{t(c('Cuéntanos tu proyecto', 'Tell us about your project'))}</a>
   </div>
   <div class="site-footer__base">
     <a class="agency-mark" href="https://www.symmetricalcode.com/">
-      <img src="/symmetrical-code.svg" alt="" width="30" height="30" loading="lazy" />
+      <img src={`${base}/symmetrical-code.svg`} alt="" width="30" height="30" loading="lazy" />
       Symmetrical Code
     </a>
-    <p>Las velocidades y los tamaños de las escenas son ilustrativos.</p>
+    <p>{t(c('Las velocidades y los tamaños de las escenas son ilustrativos.', 'Speeds and sizes in the scenes are illustrative.'))}</p>
   </div>
 </footer>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { localized, useT } from '@/i18n/react';
+import { c } from '@/i18n/text';
 import { FIT_LABEL, USES, type FitLevel } from '@/domain/fit';
 import { LANGUAGES, type LanguageId } from '@/domain/languages';
 import { Glide } from '@/scene/motion';
@@ -15,7 +17,10 @@ const HEIGHT: Record<FitLevel, number> = { 0: 0.1, 1: 0.65, 2: 1.4, 3: 2.4 };
 const SHORT: Partial<Record<LanguageId, string>> = { javascript: 'JS', typescript: 'TS' };
 const columnX = (i: number) => (i - (LANGUAGES.length - 1) / 2) * STEP;
 
-export default function FitLesson() {
+export default localized(FitLesson);
+
+function FitLesson() {
+  const t = useT();
   const [useId, setUseId] = useState(USES[0]!.id);
   const use = USES.find((u) => u.id === useId)!;
   const named = (level: FitLevel) => LANGUAGES.filter((l) => use.levels[l.id] === level).map((l) => l.name).join(', ');
@@ -25,7 +30,7 @@ export default function FitLesson() {
       <Stage
         world="blue"
         className="lesson__stage"
-        label={`Columnas por lenguaje para ${use.name.toLowerCase()}. Las más altas: ${named(3)}.`}
+        label={`${t(use.name)}. ${t(c('Columnas por lenguaje. Las más altas', 'One column per language. The tallest'))}: ${named(3)}.`}
         bounds={{ center: [0, 0.95, -0.4], size: [9.4, 2.8, 8] }}
         view={[-0.42, 0.72, 1]}
       >
@@ -33,10 +38,10 @@ export default function FitLesson() {
       </Stage>
       <div className="lesson__panel">
         <Choices
-          legend="Quiero construir"
+          legend={t(c('Quiero construir', 'I want to build'))}
           showLegend
           layout="stack"
-          options={USES.map((u) => ({ value: u.id, label: u.name }))}
+          options={USES.map((u) => ({ value: u.id, label: t(u.name) }))}
           value={useId}
           onChange={setUseId}
         />
@@ -44,12 +49,12 @@ export default function FitLesson() {
           <dl className="levels">
             {([3, 2, 1] as const).filter((level) => named(level)).map((level) => (
               <div key={level}>
-                <dt>{FIT_LABEL[level]}</dt>
+                <dt>{t(FIT_LABEL[level])}</dt>
                 <dd>{named(level)}</dd>
               </div>
             ))}
           </dl>
-          <p>{use.why}{use.beyond ? ` ${use.beyond}` : ''}</p>
+          <p>{t(use.why)}{use.beyond ? ` ${t(use.beyond)}` : ''}</p>
         </div>
       </div>
     </div>

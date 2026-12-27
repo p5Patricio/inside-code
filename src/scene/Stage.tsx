@@ -1,7 +1,10 @@
-import { Canvas, useThree } from '@react-three/fiber';
+import { advance, Canvas, useThree } from '@react-three/fiber';
 import { Component, createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { useT } from '@/i18n/react';
+import { c } from '@/i18n/text';
+import { onRepaint, useTheme } from '@/theme/theme';
 import { WORLDS, type World, type WorldPalette } from './palette';
 
 interface SceneInfo {
@@ -11,7 +14,7 @@ interface SceneInfo {
   turned: boolean;
 }
 
-const SceneContext = createContext<SceneInfo>({ world: 'blue', colors: WORLDS.blue, turned: false });
+const SceneContext = createContext<SceneInfo>({ world: 'blue', colors: WORLDS.light.blue, turned: false });
 export const useSceneInfo = () => useContext(SceneContext);
 
 export interface Bounds {
@@ -66,16 +69,19 @@ export function Stage({ world, bounds, view = DEFAULT_VIEW, label, turnWhenTall 
 function SceneRoot({ world, bounds, view, turnWhenTall, shift, children }: Required<Omit<StageProps, 'label' | 'className'>>) {
   const size = useThree((s) => s.size);
   const turned = turnWhenTall && size.width / size.height < 1;
-  const colors = WORLDS[world];
+  const theme = useTheme();
+  const colors = WORLDS[theme][world];
   const info = useMemo(() => ({ world, colors, turned }), [world, colors, turned]);
   const [w, h, d] = bounds.size;
   const reach = Math.max(w, d) / 2 + 1.5;
+  const ground = theme === 'dark' ? '#1b3f94' : world === 'blue' ? '#2a6cff' : '#dfeaff';
 
   return (
     <SceneContext.Provider value={info}>
       <FitCamera bounds={bounds} view={view} turned={turned} shift={shift} />
       <SoftEnvironment />
-      <hemisphereLight args={['#ffffff', world === 'blue' ? '#2a6cff' : '#dfeaff', world === 'blue' ? 0.55 : 0.75]} />
+      <ManualRepaint />
+      <hemisphereLight args={['#ffffff', ground, world === 'blue' ? 0.55 : 0.75]} />
       <directionalLight
         castShadow
         intensity={3}
@@ -139,6 +145,13 @@ function FitCamera({ bounds, view, turned, shift }: { bounds: Bounds; view: [num
   return null;
 }
 
+/** Lets a theme change redraw the scene while the browser holds animation frames. */
+function ManualRepaint() {
+  const get = useThree((s) => s.get);
+  useEffect(() => onRepaint(() => advance(performance.now(), true, get())), [get]);
+  return null;
+}
+
 function SoftEnvironment() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -164,9 +177,10 @@ function canUseWebGL() {
   }
 }
 
-const StageFallback = () => (
-  <p className="stage__fallback">Tu navegador no puede mostrar la escena 3D. Los controles y las explicaciones siguen funcionando.</p>
-);
+function StageFallback() {
+  const t = useT();
+  return <p className="stage__fallback">{t(c('Tu navegador no puede mostrar la escena 3D. Los controles y las explicaciones siguen funcionando.', 'Your browser cannot show the 3D scene. The controls and explanations still work.'))}</p>;
+}
 
 class StageBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };

@@ -1,7 +1,9 @@
+import { c, type Copy, type Label } from '@/i18n/text';
+
 export type PartKind = 'yours' | 'machine' | 'borrowed';
 
 export interface PackagePart {
-  label: string;
+  label: Label;
   kind: PartKind;
   /** Share of the box height, only for drawing. */
   share: number;
@@ -9,61 +11,64 @@ export interface PackagePart {
 
 export interface PackagedApp {
   id: string;
-  name: string;
-  weight: string;
-  /** Edge of the box in scene units. Illustrative, ordered by real weight. */
+  name: Label;
+  hint: Copy;
+  /** Edge of the box in scene units. Illustrative, ordered by what each one carries. */
   edge: number;
   parts: PackagePart[];
-  needs: string;
-  explanation: string;
+  explanation: Copy;
 }
+
+const yourCode = c('Tu código', 'Your code');
+
+export const KIND_LABEL: Record<PartKind, Copy> = {
+  yours: yourCode,
+  machine: c('Código máquina', 'Machine code'),
+  borrowed: c('Lo que tuvo que traer', 'What it had to bring along'),
+};
 
 export const PACKAGED_APPS: PackagedApp[] = [
   {
     id: 'rust',
-    name: 'Rust o Go',
-    weight: 'Pocos MB',
+    name: c('Rust o Go', 'Rust or Go'),
+    hint: c('Solo tu programa', 'Only your program'),
     edge: 0.95,
-    parts: [{ label: 'Tu programa', kind: 'machine', share: 1 }],
-    needs: 'No necesita nada más.',
-    explanation: 'Solo contiene cubos: tu programa ya traducido a código máquina. Por eso el .exe es pequeño y corre en una computadora recién formateada.',
+    parts: [{ label: c('Tu programa', 'Your program'), kind: 'machine', share: 1 }],
+    explanation: c('Solo contiene cubos: tu programa ya traducido a código máquina. Quien lo recibe puede abrirlo sin instalar Rust ni Go.', 'It only holds cubes: your program, already translated to machine code. Whoever receives it can open it without installing Rust or Go.'),
   },
   {
     id: 'tauri',
     name: 'Tauri',
-    weight: 'Pocos MB',
+    hint: c('Desde unos 600 KB', 'From about 600 KB'),
     edge: 1.15,
     parts: [
-      { label: 'Núcleo en Rust', kind: 'machine', share: 0.5 },
-      { label: 'Tu interfaz web', kind: 'yours', share: 0.5 },
+      { label: c('Núcleo en Rust', 'Rust core'), kind: 'machine', share: 0.5 },
+      { label: c('Tu interfaz web', 'Your web interface'), kind: 'yours', share: 0.5 },
     ],
-    needs: 'Usa el navegador que ya trae el sistema operativo.',
-    explanation: 'Tu interfaz es HTML, CSS y JavaScript, pero el navegador no viene en la caja: Tauri usa el que ya tiene Windows, macOS o Linux.',
+    explanation: c('Tu interfaz es HTML, CSS y JavaScript, pero el navegador no viene en la caja: Tauri usa el componente web que ofrece el sistema operativo.', 'Your interface is HTML, CSS and JavaScript, but the browser is not in the box: Tauri uses the web component the operating system provides.'),
   },
   {
     id: 'pyinstaller',
     name: 'PyInstaller',
-    weight: 'Decenas de MB',
+    hint: c('Trae su intérprete', 'Brings its interpreter'),
     edge: 1.75,
     parts: [
-      { label: 'Intérprete de Python', kind: 'borrowed', share: 0.5 },
-      { label: 'Librerías', kind: 'borrowed', share: 0.3 },
-      { label: 'Tu código', kind: 'yours', share: 0.2 },
+      { label: c('Intérprete de Python', 'Python interpreter'), kind: 'borrowed', share: 0.5 },
+      { label: c('Librerías', 'Libraries'), kind: 'borrowed', share: 0.3 },
+      { label: yourCode, kind: 'yours', share: 0.2 },
     ],
-    needs: 'Lleva su propio intérprete.',
-    explanation: 'Python no se convirtió en código máquina. El .exe abre un Python completo que viene escondido adentro y le entrega tu código.',
+    explanation: c('Python no se convirtió en código máquina. El .exe lleva adentro una copia del intérprete, que abre tu código y lo ejecuta.', 'Python was not turned into machine code. The .exe carries a copy of the interpreter, which opens your code and runs it.'),
   },
   {
     id: 'electron',
     name: 'Electron',
-    weight: 'Más de 100 MB',
+    hint: c('Suele pasar de 100 MB', 'Usually over 100 MB'),
     edge: 2.45,
     parts: [
       { label: 'Chromium', kind: 'borrowed', share: 0.62 },
       { label: 'Node.js', kind: 'borrowed', share: 0.26 },
-      { label: 'Tu código', kind: 'yours', share: 0.12 },
+      { label: yourCode, kind: 'yours', share: 0.12 },
     ],
-    needs: 'Lleva un navegador completo.',
-    explanation: 'Cada app de Electron incluye su propio Chrome y su propio Node.js. A cambio del peso, se ve y se comporta igual en todas partes.',
+    explanation: c('Cada app de Electron incluye su propio Chromium, la base de Chrome, y su propio Node.js. A cambio del peso, usa el mismo navegador en todas partes.', 'Every Electron app includes its own Chromium, the base of Chrome, and its own Node.js. In exchange for the weight, it uses the same browser everywhere.'),
   },
 ];

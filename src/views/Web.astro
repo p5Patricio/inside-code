@@ -1,0 +1,69 @@
+---
+import Base from '@/layouts/Base.astro';
+import Chapter from '@/components/Chapter.astro';
+import Sources from '@/components/Sources.astro';
+import SourcesLink from '@/components/SourcesLink.astro';
+import RequestLesson from '@/lessons/request/RequestLesson';
+import LayersLesson from '@/lessons/layers/LayersLesson';
+import AssemblyLesson from '@/lessons/assembly/AssemblyLesson';
+import StackLesson from '@/lessons/stack/StackLesson';
+import IslandsLesson from '@/lessons/islands/IslandsLesson';
+import { BACKENDS } from '@/domain/backends';
+import { href, section } from '@/i18n/routes';
+import { c, translate, type Locale } from '@/i18n/text';
+
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const t = translate(locale);
+const early = { rootMargin: '400px' };
+---
+
+<Base
+  page="web"
+  world="white"
+  title={c('Desarrollo web, en piezas | Encaja', 'Web development, in pieces | Encaja')}
+  description={c('Qué pasa cuando abres una página, qué hacen HTML, CSS y JavaScript, y en qué se distinguen una librería, una librería de estilos y un framework.', 'What happens when you open a page, what HTML, CSS and JavaScript do, and how a library, a styling library and a framework differ.')}
+>
+  <div class="page-intro page-intro--split" id={section('request').anchor[locale]}>
+    <h1>{t(c('Abrir una página es pedirla, armarla y traerla de vuelta.', 'Opening a page means asking for it, building it and bringing it back.'))}</h1>
+    <p>{t(c('Ocurre tan rápido que no se nota. Aquí recorres un caso típico, paso a paso.', 'It happens so fast you do not notice. Here you walk through a typical case, step by step.'))} <SourcesLink section="request" /></p>
+  </div>
+  <RequestLesson client:load locale={locale} />
+
+  <Chapter section="layers">
+    <Fragment slot="lead">{t(c('HTML pone las piezas, CSS las acomoda y las pinta, JavaScript las hace responder. Apaga uno y verás qué parte hacía.', 'HTML puts the parts there, CSS arranges and paints them, JavaScript makes them respond. Turn one off and you will see which part it did.'))}</Fragment>
+    <LayersLesson client:visible={early} locale={locale} />
+  </Chapter>
+
+  <Chapter section="assembly">
+    <Fragment slot="lead">{t(c('Lo amarillo es tuyo y lo azul lo hizo alguien más. La diferencia está en quién sostiene a quién.', 'Yellow is yours and blue was made by someone else. The difference is who holds up whom.'))}</Fragment>
+    <AssemblyLesson client:visible={early} locale={locale} />
+  </Chapter>
+
+  <Chapter section="stacks">
+    <Fragment slot="lead">{t(c('Next.js, React y Node.js no compiten entre sí: van uno encima del otro. Cambia de torre y mira qué piezas comparten.', 'Next.js, React and Node.js do not compete: they go one on top of the other. Change towers and see which parts they share.'))}</Fragment>
+    <StackLesson client:visible={early} locale={locale} />
+  </Chapter>
+
+  <Chapter section="islands">
+    <Fragment slot="lead">{t(c('Cada bloque amarillo es código que tu visitante descarga y su celular ejecuta. Compara tres maneras de entregar la misma página.', 'Each yellow block is code your visitor downloads and their phone runs. Compare three ways of delivering the same page.'))}</Fragment>
+    <IslandsLesson client:visible={early} locale={locale} />
+  </Chapter>
+
+  <Chapter section="backend">
+    <Fragment slot="lead">{t(c('En casi cualquier lenguaje. Al navegador le da igual: solo recibe HTML, CSS, JavaScript o datos.', 'In almost any language. The browser does not mind: it only receives HTML, CSS, JavaScript or data.'))}</Fragment>
+    <ul class="backends">
+      {BACKENDS.map((b) => (
+        <li>
+          <h3>{b.name} <span>{b.language}</span></h3>
+          <p>{t(b.text)}</p>
+        </li>
+      ))}
+    </ul>
+  </Chapter>
+
+  <a class="next-route" href={href('languages', locale)} data-world="blue">
+    <span class="next-route__title">{t(c('Ahora mira cómo llega tu código al procesador', 'Now see how your code reaches the processor'))}</span>
+    <span>{t(c('Sigue con los lenguajes', 'Continue with languages'))}</span>
+  </a>
+  <Sources page="web">{t(c('Las recomendaciones de uso son criterio de Symmetrical Code.', 'Recommendations on what to use are the judgement of Symmetrical Code.'))}</Sources>
+</Base>

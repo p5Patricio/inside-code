@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import * as THREE from 'three';
+import { localized, useT } from '@/i18n/react';
+import { c, type Copy } from '@/i18n/text';
 import { languageById, type LanguageId } from '@/domain/languages';
 import { CATCH_LABEL, TYPING_CASES, type Catch } from '@/domain/typing';
 import { useSettle, Glide } from '@/scene/motion';
@@ -12,13 +14,16 @@ const START = -4.6;
 const RADIUS = 0.5;
 const STOP: Record<Catch, number> = { build: -2.15, run: 1.35, never: 4.4 };
 const WALL: Record<Catch, number | null> = { build: -1.5, run: 2, never: null };
-const ZONES: { name: string; from: number; to: number }[] = [
-  { name: 'Tu editor', from: -5.4, to: -1.65 },
-  { name: 'Programa corriendo', from: -1.35, to: 1.85 },
-  { name: 'Tu cliente', from: 2.15, to: 5.4 },
+const ZONES: { name: Copy; from: number; to: number }[] = [
+  { name: c('Tu editor', 'Your editor'), from: -5.4, to: -1.65 },
+  { name: c('Programa corriendo', 'Program running'), from: -1.35, to: 1.85 },
+  { name: c('Tu cliente', 'Your customer'), from: 2.15, to: 5.4 },
 ];
 
-export default function TypingLesson() {
+export default localized(TypingLesson);
+
+function TypingLesson() {
+  const t = useT();
   const [language, setLanguage] = useState<LanguageId>('javascript');
   const [runId, setRunId] = useState(0);
   const [arrived, setArrived] = useState(false);
@@ -38,23 +43,23 @@ export default function TypingLesson() {
     <div className="lesson lesson--side">
       <div className="lesson__panel">
         <Choices
-          legend="Escribe el mismo error en"
+          legend={t(c('Escribe el mismo error en', 'Write the same mistake in'))}
           showLegend
           options={TYPING_CASES.map((c) => ({ value: c.language, label: languageById(c.language).name }))}
           value={language}
           onChange={choose}
         />
-        <pre className="code code--yours"><code>{current.code}</code></pre>
-        <RunButton onClick={run}>Ejecutar el error</RunButton>
+        <pre className="code code--yours"><code>{t(current.code)}</code></pre>
+        <RunButton onClick={run}>{t(c('Ejecutar el error', 'Run the mistake'))}</RunButton>
         <div className="result" aria-live="polite">
           {arrived ? (
             <>
-              <h3>{CATCH_LABEL[current.caught]}</h3>
+              <h3>{t(CATCH_LABEL[current.caught])}</h3>
               <p className="code code--output">{current.output}</p>
-              <p>{current.meaning}</p>
+              <p>{t(current.meaning)}</p>
             </>
           ) : (
-            <p>El precio debería ser un número, pero llegó como texto. Mira hasta dónde avanza la pieza defectuosa.</p>
+            <p>{t(c('El precio debería ser un número, pero llegó como texto. Mira hasta dónde avanza la pieza defectuosa.', 'The price should be a number, but it arrived as text. Watch how far the faulty piece gets.'))}</p>
           )}
         </div>
       </div>
@@ -62,7 +67,7 @@ export default function TypingLesson() {
         world="blue"
         className="lesson__stage"
         turnWhenTall
-        label={arrived ? `La pieza defectuosa: ${CATCH_LABEL[current.caught]}.` : 'Una pieza oscura, defectuosa, espera al inicio de un camino con tres zonas.'}
+        label={arrived ? `${t(c('La pieza defectuosa', 'The faulty piece'))}: ${t(CATCH_LABEL[current.caught])}.` : t(c('Una pieza oscura, defectuosa, espera al inicio de un camino con tres zonas.', 'A dark, faulty piece waits at the start of a path with three zones.'))}
         bounds={{ center: [0, 0.8, 0], size: [11.2, 2.4, 3] }}
         view={[-0.35, 0.75, 1]}
       >
@@ -73,6 +78,7 @@ export default function TypingLesson() {
 }
 
 function TypingScene({ caught, runId, onArrive }: { caught: Catch; runId: number; onArrive: () => void }) {
+  const t = useT();
   const { colors } = useSceneInfo();
   const ball = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Mesh>(null);
@@ -111,9 +117,9 @@ function TypingScene({ caught, runId, onArrive }: { caught: Catch; runId: number
         const width = zone.to - zone.from;
         const reached = hit && caught === (['build', 'run', 'never'] as const)[i];
         return (
-          <group key={zone.name} position-x={(zone.from + zone.to) / 2}>
+          <group key={zone.from} position-x={(zone.from + zone.to) / 2}>
             <Block size={[width, 0.4, 2.7]} color={i === 2 ? colors.body : colors.base} radius={0.1} />
-            <Engraving text={zone.name} position={[0, 0.41, 1]} size={0.44} maxWidth={width - 0.35} color={i === 2 ? colors.onBody : colors.onBase} />
+            <Engraving text={t(zone.name)} position={[0, 0.41, 1]} size={0.44} maxWidth={width - 0.35} color={i === 2 ? colors.onBody : colors.onBase} />
             <Glide position={[0, 0.2, 0]} scale={reached && caught !== 'build' ? 1 : 0}>
               <mesh rotation-x={-Math.PI / 2} position={[0, 0.22, -0.35]}>
                 <ringGeometry args={[0.76, 0.92, 48]} />

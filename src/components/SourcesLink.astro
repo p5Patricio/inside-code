@@ -1,0 +1,13 @@
+---
+import { SECTIONS, type SectionId } from '@/i18n/routes';
+import type { Locale } from '@/i18n/text';
+
+interface Props {
+  section: SectionId;
+}
+const { section } = Astro.props;
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const { anchor, title } = SECTIONS[section];
+---
+
+<a class="sources-link" href={`#sources-${anchor[locale]}`}>{locale === 'es' ? 'Ver fuentes' : 'See sources'}<span class="visually-hidden">: {title[locale]}</span></a>

@@ -6,8 +6,8 @@ import { REQUEST_STEPS } from './request';
 const onOff = [true, false];
 
 describe('page layers', () => {
-  it('explains each combination of HTML, CSS and JavaScript differently', () => {
-    const texts = onOff.flatMap((html) => onOff.flatMap((css) => onOff.map((js) => describeLayers({ html, css, js }))));
+  it.each(['es', 'en'] as const)('explains each combination of HTML, CSS and JavaScript differently (%s)', (locale) => {
+    const texts = onOff.flatMap((html) => onOff.flatMap((css) => onOff.map((js) => describeLayers({ html, css, js })[locale])));
     expect(new Set(texts).size).toBe(8);
   });
 });

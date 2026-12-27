@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { localized, useT } from '@/i18n/react';
+import { c, type Copy } from '@/i18n/text';
 import { LANGUAGES, languageById, type LanguageId } from '@/domain/languages';
 import { PIECES, planLane, sampleLane, sampleStatus, type Phase, type RunMode, type Strategy } from '@/domain/race';
 import { Stage } from '@/scene/Stage';
@@ -8,12 +10,12 @@ import { LANE_SPACING, RaceScene, type RaceLane } from './RaceScene';
 
 const MAX_LANES = 4;
 
-const PHASE_TEXT: Record<Strategy, Record<'building' | 'running', string>> = {
-  interpreted: { building: '', running: 'Traduce una línea, la ejecuta y pasa a la siguiente.' },
-  jit: { building: '', running: 'Empieza línea por línea y compila lo que se repite.' },
-  transpiled: { building: 'Revisa los tipos y los quita. Todavía no corre nada.', running: 'Ya es JavaScript: corre igual que él.' },
-  bytecode: { building: 'Compila a bytecode, una forma intermedia.', running: 'La máquina virtual termina la traducción.' },
-  native: { building: 'Compila todo antes de empezar.', running: 'Todo son cubos: corre sin traductor.' },
+const PHASE_TEXT: Record<Strategy, Record<'building' | 'running', Copy>> = {
+  interpreted: { building: c('', ''), running: c('Traduce una línea, la ejecuta y pasa a la siguiente.', 'Translates one line, runs it and moves on to the next.') },
+  jit: { building: c('', ''), running: c('Empieza línea por línea y compila lo que se repite.', 'Starts line by line and compiles what repeats.') },
+  transpiled: { building: c('Revisa los tipos y los quita. Todavía no corre nada.', 'Checks the types and removes them. Nothing runs yet.'), running: c('Ya es JavaScript: corre igual que él.', 'It is JavaScript now: it runs just like it.') },
+  bytecode: { building: c('Compila a una forma intermedia.', 'Compiles to an intermediate form.'), running: c('La máquina virtual termina la traducción.', 'The virtual machine finishes the translation.') },
+  native: { building: c('Compila todo antes de empezar.', 'Compiles everything before starting.'), running: c('Todo son cubos: corre sin traductor.', 'All cubes: it runs without a translator.') },
 };
 
 interface LaneReadout {
@@ -28,7 +30,10 @@ const readoutAt = (lane: RaceLane, t: number): LaneReadout => ({
   forms: sampleLane(lane.plan, Math.max(0, t)).map((p) => Math.round(p.form * 2) / 2),
 });
 
-export default function RaceLesson() {
+export default localized(RaceLesson);
+
+function RaceLesson() {
+  const t = useT();
   const narrow = useNarrow();
   const [selected, setSelected] = useState<LanguageId[]>(['python', 'javascript', 'typescript', 'rust']);
   const [mode, setMode] = useState<RunMode>('first');
@@ -81,7 +86,7 @@ export default function RaceLesson() {
         world="blue"
         className="race__stage"
         turnWhenTall
-        label={`Carriles de ${lanes.map((l) => l.language.name).join(', ')} que llevan piezas de código hasta el procesador.`}
+        label={t(c('Carriles que llevan piezas de código hasta el procesador', 'Lanes that carry pieces of code to the processor'))  + `: ${lanes.map((l) => l.language.name).join(', ')}.`}
         bounds={{ center: [-1.55, 0.75, 0], size: [17.4, 1.9, lanes.length * LANE_SPACING] }}
         view={[-0.22, 0.86, 1]}
       >
@@ -90,23 +95,23 @@ export default function RaceLesson() {
 
       <div className="race__controls">
         <Toggles
-          legend="Lenguajes en la pista, hasta cuatro"
+          legend={t(c('Lenguajes en la pista, hasta cuatro', 'Languages on the track, up to four'))}
           showLegend
           options={LANGUAGES.map((l) => ({ value: l.id, label: l.name, disabled: full && !selected.includes(l.id) }))}
           values={selected}
           onToggle={toggle}
         />
         <Choices
-          legend="¿Qué ejecución?"
+          legend={t(c('¿Qué ejecución?', 'Which run?'))}
           showLegend
           options={[
-            { value: 'first', label: 'La primera vez' },
-            { value: 'again', label: 'Las siguientes' },
+            { value: 'first', label: t(c('La primera vez', 'The first time')) },
+            { value: 'again', label: t(c('Las siguientes', 'The next ones')) },
           ]}
           value={mode}
           onChange={changeMode}
         />
-        <RunButton onClick={() => setRunId((n) => n + 1)}>{runId === 0 ? 'Ejecutar' : 'Ejecutar otra vez'}</RunButton>
+        <RunButton onClick={() => setRunId((n) => n + 1)}>{t(runId === 0 ? c('Ejecutar', 'Run') : c('Ejecutar otra vez', 'Run again'))}</RunButton>
       </div>
 
       <ul className="race__readouts">
@@ -118,22 +123,23 @@ export default function RaceLesson() {
               <h2 className="h3">{language.name}</h2>
               <MiniPieces forms={readout?.forms ?? []} arrived={readout?.arrived ?? 0} />
               <p>
-                {phase === 'waiting' && language.route}
-                {(phase === 'building' || phase === 'running') && PHASE_TEXT[language.strategy][phase]}
-                {phase === 'done' && `Terminó en el lugar ${order.indexOf(language.id) + 1}. ${language.route}`}
+                {phase === 'waiting' && t(language.route)}
+                {(phase === 'building' || phase === 'running') && t(PHASE_TEXT[language.strategy][phase])}
+                {phase === 'done' && `${t(c('Terminó en el lugar', 'Finished in place'))} ${order.indexOf(language.id) + 1}. ${t(language.route)}`}
               </p>
             </li>
           );
         })}
       </ul>
-      <p className="visually-hidden" role="status">{allDone && lanes.length > 1 ? `Todos terminaron. ${winner} llegó primero.` : ''}</p>
+      <p className="visually-hidden" role="status">{allDone && lanes.length > 1 ? t(c(`Todos terminaron. ${winner} llegó primero.`, `All of them finished. ${winner} came first.`)) : ''}</p>
     </div>
   );
 }
 
 function MiniPieces({ forms, arrived }: { forms: number[]; arrived: number }) {
+  const t = useT();
   return (
-    <span className="mini-pieces" role="img" aria-label={`${arrived} de ${PIECES} líneas ejecutadas`}>
+    <span className="mini-pieces" role="img" aria-label={t(c(`${arrived} de ${PIECES} líneas ejecutadas`, `${arrived} of ${PIECES} lines run`))}>
       {forms.map((form, i) => (
         <i key={i} data-form={form} data-arrived={i < arrived || undefined} />
       ))}

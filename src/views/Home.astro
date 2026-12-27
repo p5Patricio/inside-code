@@ -1,0 +1,46 @@
+---
+import Base from '@/layouts/Base.astro';
+import Sources from '@/components/Sources.astro';
+import SorterLesson from '@/lessons/sorter/SorterLesson';
+import { href, section, sectionsOf } from '@/i18n/routes';
+import { c, translate, type Locale } from '@/i18n/text';
+
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const t = translate(locale);
+const boards = [
+  { world: 'blue', page: 'languages', title: c('Lenguajes', 'Languages'), text: c('De lo que escribes a lo que el procesador entiende.', 'From what you write to what the processor understands.') },
+  { world: 'white', page: 'web', title: c('Desarrollo web', 'Web development'), text: c('De una dirección en el navegador a una página que responde.', 'From an address in the browser to a page that answers.') },
+] as const;
+---
+
+<Base
+  page="home"
+  world="blue"
+  title={c('Encaja: cómo funciona el código, pieza por pieza', 'Encaja: how code works, piece by piece')}
+  description={c('Entiende los lenguajes de programación y el desarrollo web con piezas 3D que puedes mover. Un proyecto de Symmetrical Code.', 'Understand programming languages and web development with 3D pieces you can move. A project by Symmetrical Code.')}
+>
+  <section class="hero">
+    <div class="hero__title">
+      <h1>
+        <span>{t(c('Tu código es una esfera.', 'Your code is a sphere.'))}</span>
+        <span>{t(c('El procesador solo acepta cubos.', 'The processor only takes cubes.'))}</span>
+      </h1>
+    </div>
+    <SorterLesson client:load locale={locale} />
+  </section>
+
+  <div class="boards">
+    {boards.map((board) => (
+      <section class:list={['board', board.world === 'white' && 'board--cut']} data-world={board.world}>
+        <h2><a href={href(board.page, locale)}>{t(board.title)}</a></h2>
+        <p>{t(board.text)}</p>
+        <ul class="board__questions">
+          {sectionsOf(board.page).map((id) => (
+            <li><a href={href(board.page, locale, id)}>{t(section(id).question ?? section(id).title)}</a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+  <Sources page="home">{t(c('Las de cada tema están al final de su página.', 'The ones for each topic are at the end of its page.'))}</Sources>
+</Base>

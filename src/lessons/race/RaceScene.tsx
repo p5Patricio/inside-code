@@ -1,9 +1,11 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { useT } from '@/i18n/react';
+import { c, type Copy } from '@/i18n/text';
 import { BUILD_X, CHIP_X, GATE_X, PIECES, isBusy, sampleLane, type LanePlan, type Strategy } from '@/domain/race';
 import type { Language } from '@/domain/languages';
 import { useSettle } from '@/scene/motion';
-import { INK, MACHINE_CODE } from '@/scene/palette';
+import { MACHINE_CODE } from '@/scene/palette';
 import { Arch, Block, Engraving, HoledBlock, Plastic, holeFor } from '@/scene/parts';
 import { CUBE_HALF, pieceGeometry, shapePiece } from '@/scene/pieceGeometry';
 import { useSceneInfo } from '@/scene/Stage';
@@ -15,8 +17,8 @@ const LANE_FROM = -10.1;
 const LANE_TO = 5.12;
 const ARCH: [number, number, number] = [1.6, 1.2, 1.5];
 
-const BUILD_NAME: Partial<Record<Strategy, string>> = { native: 'Compilador', bytecode: 'Compilador', transpiled: 'Quita tipos' };
-const GATE_NAME: Partial<Record<Strategy, string>> = { interpreted: 'Intérprete', jit: 'Motor JS', transpiled: 'Motor JS', bytecode: 'Máquina virtual' };
+const BUILD_NAME: Partial<Record<Strategy, Copy>> = { native: c('Compilador', 'Compiler'), bytecode: c('Compilador', 'Compiler'), transpiled: c('Quita tipos', 'Type remover') };
+const GATE_NAME: Partial<Record<Strategy, Copy>> = { interpreted: c('Intérprete', 'Interpreter'), jit: c('Motor JS', 'JS engine'), transpiled: c('Motor JS', 'JS engine'), bytecode: c('Máquina virtual', 'Virtual machine') };
 
 export interface RaceLane {
   language: Language;
@@ -31,7 +33,8 @@ interface RaceSceneProps {
 }
 
 export function RaceScene({ lanes, runId, onTick }: RaceSceneProps) {
-  const { turned } = useSceneInfo();
+  const t = useT();
+  const { turned, colors } = useSceneInfo();
   const clock = useRef({ run: 0, t: -1 });
   const finish = Math.max(...lanes.map((l) => l.plan.finish)) + 0.2;
   const updaters = useRef(new Map<string, (t: number) => void>());
@@ -45,9 +48,9 @@ export function RaceScene({ lanes, runId, onTick }: RaceSceneProps) {
       c.t = Math.min(finish, c.t + dt);
     }
     // Reduced motion: same story told in half-second steps instead of continuous travel.
-    const t = jump && c.t > 0 && c.t < finish ? Math.floor(c.t * 2) / 2 : c.t;
-    updaters.current.forEach((update) => update(t));
-    onTick(t);
+    const time = jump && c.t > 0 && c.t < finish ? Math.floor(c.t * 2) / 2 : c.t;
+    updaters.current.forEach((update) => update(time));
+    onTick(time);
     return runId !== 0 && c.t < finish;
   }, [runId, lanes, turned]);
 
@@ -62,13 +65,13 @@ export function RaceScene({ lanes, runId, onTick }: RaceSceneProps) {
       <HoledBlock
         size={[1.9, SURFACE, lanes.length * LANE_SPACING - 0.1]}
         position={[CHIP_X, 0, 0]}
-        color={INK}
+        color={colors.strong}
         holes={lanes.map((_, i) => [0, z(i)])}
         holeHalf={holeFor(RADIUS)}
         pit="#000814"
       />
       <Engraving
-        text="Procesador"
+        text={t(c('Procesador', 'Processor'))}
         position={turned ? [CHIP_X + 0.7, SURFACE + 0.01, 0] : [CHIP_X, 0.27, (lanes.length * LANE_SPACING) / 2 - 0.04]}
         size={0.26}
         color={MACHINE_CODE}
@@ -79,6 +82,7 @@ export function RaceScene({ lanes, runId, onTick }: RaceSceneProps) {
 }
 
 function Lane({ lane, z, register }: { lane: RaceLane; z: number; register: Map<string, (t: number) => void> }) {
+  const t = useT();
   const { colors, turned } = useSceneInfo();
   const { language, plan } = lane;
   const pieces = useRef<(THREE.Mesh | null)[]>([]);
@@ -113,8 +117,8 @@ function Lane({ lane, z, register }: { lane: RaceLane; z: number; register: Map<
     <group position-z={z}>
       <Block size={[LANE_TO - LANE_FROM, SURFACE, 1.62]} position={[(LANE_FROM + LANE_TO) / 2, 0, 0]} color={colors.base} radius={0.1} />
       <Engraving text={language.name} position={[turned ? LANE_FROM + 0.8 : LANE_FROM + 1.1, SURFACE + 0.01, 0]} size={0.42} maxWidth={turned ? 1.45 : 1.85} />
-      {buildName && <Station x={BUILD_X} name={buildName} press={buildPress} />}
-      {gateName && <Station x={GATE_X} name={gateName} press={gatePress} />}
+      {buildName && <Station x={BUILD_X} name={t(buildName)} press={buildPress} />}
+      {gateName && <Station x={GATE_X} name={t(gateName)} press={gatePress} />}
       {slots.map((i) => (
         <group key={i}>
           <mesh ref={(node) => { pieces.current[i] = node; }} geometry={pieceGeometry()} scale={RADIUS} castShadow receiveShadow>

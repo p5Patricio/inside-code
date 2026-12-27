@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { localized, useT } from '@/i18n/react';
+import { c } from '@/i18n/text';
 import { ASSEMBLIES, type Assembly, type AssemblyId } from '@/domain/assembly';
 import { Glide } from '@/scene/motion';
 import { INK, YOURS } from '@/scene/palette';
@@ -13,18 +15,21 @@ const INNER = 1.7;
 const DEPTH = 1.9;
 const BAY_X = [-(BAY + WALL), 0, BAY + WALL];
 
-export default function AssemblyLesson() {
+export default localized(AssemblyLesson);
+
+function AssemblyLesson() {
+  const t = useT();
   const [id, setId] = useState<AssemblyId>('library');
   const [removed, setRemoved] = useState(false);
   const assembly = ASSEMBLIES.find((a) => a.id === id)!;
-  const noun = assembly.id === 'framework' ? 'el framework' : assembly.id === 'styles' ? 'los estilos' : 'la librería';
+  const state = t(removed ? assembly.removed : assembly.explanation);
 
   return (
     <div className="lesson lesson--side">
       <div className="lesson__panel">
         <Choices
-          legend="Qué agregas a tu proyecto"
-          options={ASSEMBLIES.map((a) => ({ value: a.id, label: a.name }))}
+          legend={t(c('Qué agregas a tu proyecto', 'What you add to your project'))}
+          options={ASSEMBLIES.map((a) => ({ value: a.id, label: t(a.name) }))}
           value={id}
           onChange={(next) => {
             setId(next);
@@ -32,17 +37,17 @@ export default function AssemblyLesson() {
           }}
         />
         <div className="result assembly__result" aria-live="polite">
-          <h3>{assembly.rule}</h3>
-          <p>{removed ? assembly.removed : assembly.explanation}</p>
-          <p>Por ejemplo: {assembly.examples}.</p>
+          <h3>{t(assembly.rule)}</h3>
+          <p>{state}</p>
+          <p>{t(c('Por ejemplo', 'For example'))}: {assembly.examples}.</p>
         </div>
-        <pre className="code code--output"><code>{assembly.code}</code></pre>
-        <MachineButton onClick={() => setRemoved((r) => !r)}>{removed ? `Volver a poner ${noun}` : `Quitar ${noun}`}</MachineButton>
+        <pre className="code code--output"><code>{t(assembly.code)}</code></pre>
+        <MachineButton onClick={() => setRemoved((r) => !r)}>{t(removed ? assembly.putBack : assembly.takeAway)}</MachineButton>
       </div>
       <Stage
         world="white"
         className="lesson__stage"
-        label={`${assembly.name}. ${removed ? assembly.removed : assembly.explanation}`}
+        label={`${t(assembly.name)}. ${state}`}
         bounds={{ center: [0, 1.4, 0.2], size: [7.2, 3.1, 2.9] }}
         view={[-0.42, 0.5, 1]}
       >
@@ -53,6 +58,7 @@ export default function AssemblyLesson() {
 }
 
 function AssemblyScene({ assembly, removed }: { assembly: Assembly; removed: boolean }) {
+  const t = useT();
   const { colors } = useSceneInfo();
   const theirs = assembly.id === 'framework';
   const loose = theirs && removed;
@@ -60,7 +66,7 @@ function AssemblyScene({ assembly, removed }: { assembly: Assembly; removed: boo
   return (
     <>
       {/* The same frame in both cases. What changes is who owns it. */}
-      <Frame key={theirs ? 'theirs' : 'yours'} color={theirs ? colors.body : YOURS} ink={theirs ? '#ffffff' : INK} beam={assembly.beam} away={loose} />
+      <Frame key={theirs ? 'theirs' : 'yours'} color={theirs ? colors.body : YOURS} ink={theirs ? '#ffffff' : INK} beam={t(assembly.beam)} away={loose} />
       {assembly.bays.map((text, i) => {
         const borrowed = assembly.id === 'library' && i === 1;
         const out = borrowed && removed;
@@ -76,11 +82,11 @@ function AssemblyScene({ assembly, removed }: { assembly: Assembly; removed: boo
             damping={loose ? 0.5 : 0.78}
           >
             <Block size={[BAY - 0.12, INNER - 0.1, DEPTH - 0.16]} color={borrowed ? colors.body : theirs ? YOURS : '#ffd25c'} radius={borrowed ? 0.06 : 0.34} />
-            <Engraving text={text} position={[0, 0.82, (DEPTH - 0.16) / 2 + 0.006]} size={0.34} maxWidth={BAY * 0.78} color={borrowed ? '#ffffff' : INK} face="front" fixed />
+            <Engraving text={t(text)} position={[0, 0.82, (DEPTH - 0.16) / 2 + 0.006]} size={0.34} maxWidth={BAY * 0.78} color={borrowed ? '#ffffff' : INK} face="front" fixed />
           </Glide>
         );
       })}
-      {assembly.id === 'styles' && <Paint on={!removed} bays={assembly.bays} />}
+      {assembly.id === 'styles' && <Paint on={!removed} bays={assembly.bays.map(t)} />}
     </>
   );
 }

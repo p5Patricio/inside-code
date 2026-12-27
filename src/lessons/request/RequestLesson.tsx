@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { localized, useT } from '@/i18n/react';
+import { c } from '@/i18n/text';
 import { REQUEST_STEPS, type Place } from '@/domain/request';
 import { Glide } from '@/scene/motion';
 import { INK, YOURS } from '@/scene/palette';
@@ -14,13 +16,17 @@ const X: Record<Place, number> = { browser: -4.7, server: 0, database: 4.7 };
 const FLOOR = 0.6;
 const FRONT = 1.05;
 const HIDDEN = 0;
-const PAGE_PARTS = [
-  { name: 'HTML', color: INK, ink: '#ffffff' },
+/** Without a colour, the part takes the strongest one of the theme. */
+const PAGE_PARTS: { name: string; color?: string; ink?: string }[] = [
+  { name: 'HTML' },
   { name: 'CSS', color: '#1463f5', ink: '#ffffff' },
   { name: 'JS', color: YOURS, ink: INK },
 ];
 
-export default function RequestLesson() {
+export default localized(RequestLesson);
+
+function RequestLesson() {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const narrow = useNarrow();
   const step = REQUEST_STEPS[index]!;
@@ -31,7 +37,7 @@ export default function RequestLesson() {
       <Stage
         world="white"
         className="request__stage"
-        label={`Tres islas unidas por puentes: navegador, servidor y base de datos. Paso ${index + 1}: ${step.title}.`}
+        label={`${t(c('Tres islas unidas por puentes: navegador, servidor y base de datos. Paso', 'Three islands joined by bridges: browser, server and database. Step'))} ${index + 1}: ${t(step.title)}.`}
         bounds={narrow ? { center: [0, 1.35, 0.1], size: [5.4, 2.9, 3.4] } : { center: [0, 1.35, 0.1], size: [13, 2.8, 3.4] }}
         view={[-0.28, 0.62, 1]}
       >
@@ -42,20 +48,20 @@ export default function RequestLesson() {
       </Stage>
       <div className="lesson__row">
         <div className="result" aria-live="polite">
-          <h2 className="h3">{step.title}</h2>
-          <p>{step.text}</p>
+          <h2 className="h3">{t(step.title)}</h2>
+          <p>{t(step.text)}</p>
         </div>
         <div className="request__controls">
           <ol className="steps">
             {REQUEST_STEPS.map((s, i) => (
               <li key={s.id}>
-                <button type="button" aria-current={i === index ? 'step' : undefined} aria-label={`Paso ${i + 1}: ${s.title}`} onClick={() => setIndex(i)}>
+                <button type="button" aria-current={i === index ? 'step' : undefined} aria-label={`${t(c('Paso', 'Step'))} ${i + 1}: ${t(s.title)}`} onClick={() => setIndex(i)}>
                   {i + 1}
                 </button>
               </li>
             ))}
           </ol>
-          <RunButton onClick={() => setIndex(last ? 0 : index + 1)}>{last ? 'Volver a pedirla' : 'Siguiente paso'}</RunButton>
+          <RunButton onClick={() => setIndex(last ? 0 : index + 1)}>{t(last ? c('Volver a pedirla', 'Ask for it again') : c('Siguiente paso', 'Next step'))}</RunButton>
         </div>
       </div>
     </div>
@@ -63,16 +69,17 @@ export default function RequestLesson() {
 }
 
 function Journey({ step, at }: { step: number; at: Place }) {
+  const t = useT();
   const { colors } = useSceneInfo();
   const front = (place: Place, dx = 0): Vec3 => [X[place] + dx, FLOOR, FRONT];
   const painted = step === 4;
 
   return (
     <>
-      <Island place="browser" label="Navegador">
+      <Island place="browser" label={t(c('Navegador', 'Browser'))}>
         <BrowserWindow painted={painted} />
       </Island>
-      <Island place="server" label="Servidor">
+      <Island place="server" label={t(c('Servidor', 'Server'))}>
         {[0, 1, 2].map((i) => (
           <Glide key={i} position={[0, i * (at === 'server' ? 0.64 : 0.54), 0]} delay={i * 0.05} stiffness={150} damping={0.55}>
             <Block size={[2.1, 0.5, 1.4]} color={colors.body} />
@@ -80,7 +87,7 @@ function Journey({ step, at }: { step: number; at: Place }) {
           </Glide>
         ))}
       </Island>
-      <Island place="database" label="Base de datos">
+      <Island place="database" label={t(c('Base de datos', 'Database'))}>
         {[0, 1, 2].map((i) => (
           <Glide key={i} position={[0, 0.25 + i * (at === 'database' ? 0.64 : 0.54), 0]} delay={i * 0.05} stiffness={150} damping={0.55}>
             <mesh castShadow receiveShadow>
@@ -126,8 +133,8 @@ function Journey({ step, at }: { step: number; at: Place }) {
           stiffness={32}
           damping={0.9}
         >
-          <Block size={[0.88, 0.4, 0.8]} color={part.color} radius={0.06} />
-          <Engraving text={part.name} position={[0, 0.405, 0]} size={0.3} maxWidth={0.72} color={part.ink} fixed />
+          <Block size={[0.88, 0.4, 0.8]} color={part.color ?? colors.strong} radius={0.06} />
+          <Engraving text={part.name} position={[0, 0.405, 0]} size={0.3} maxWidth={0.72} color={part.ink ?? colors.onStrong} fixed />
         </Glide>
       ))}
     </>
@@ -139,13 +146,14 @@ function Island({ place, label, children }: { place: Place; label: string; child
   return (
     <group position-x={X[place]}>
       <Block size={[3.3, FLOOR, 3.4]} color={colors.base} radius={0.12} />
-      <Engraving text={label} position={[0, FLOOR / 2, 1.705]} size={0.34} color={INK} face="front" fixed />
+      <Engraving text={label} position={[0, FLOOR / 2, 1.705]} size={0.34} color={colors.onBase} face="front" fixed />
       <group position={[0, FLOOR, -0.62]}>{children}</group>
     </group>
   );
 }
 
 function BrowserWindow({ painted }: { painted: boolean }) {
+  const t = useT();
   const { colors } = useSceneInfo();
   const pop = (i: number) => ({ scale: painted ? 1 : HIDDEN, delay: painted ? 0.9 + i * 0.14 : 0, stiffness: 160, damping: 0.6 });
   return (
@@ -153,7 +161,7 @@ function BrowserWindow({ painted }: { painted: boolean }) {
       <Block size={[2.7, 1.95, 0.24]} color={colors.body} radius={0.1} />
       <Block size={[2.45, 1.42, 0.06]} position={[0, 0.12, 0.11]} color="#ffffff" radius={0.02} />
       <Block size={[2.0, 0.2, 0.06]} position={[0.22, 1.64, 0.11]} color="#ffffff" radius={0.02} />
-      <Engraving text="/productos" position={[-0.35, 1.74, 0.175]} size={0.14} color={INK} face="front" fixed />
+      <Engraving text={t(c('/productos', '/products'))} position={[-0.35, 1.74, 0.175]} size={0.14} color={INK} face="front" fixed />
       <Glide position={[-0.55, 0.32, 0.17]} {...pop(0)}>
         <Block size={[1.05, 1.02, 0.08]} color={colors.deep} radius={0.03} />
       </Glide>

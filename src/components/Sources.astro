@@ -1,0 +1,37 @@
+---
+import { CHECKED_ON, SOURCES } from '@/domain/sources';
+import { SECTIONS, sectionsOf, type PageId } from '@/i18n/routes';
+import { c, translate, type Locale } from '@/i18n/text';
+
+interface Props {
+  page: PageId;
+}
+const { page } = Astro.props;
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const t = translate(locale);
+const date = new Date(`${CHECKED_ON}T12:00:00Z`).toLocaleDateString(locale === 'es' ? 'es-MX' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<section class="sources" aria-labelledby="sources-title">
+  <header class="chapter__head">
+    <h2 id="sources-title">{t(c('Fuentes', 'Sources'))}</h2>
+    <p>
+      {t(c('Documentación oficial siempre que existe. Consultada el', 'Official documentation whenever there is one. Checked on'))} <time datetime={CHECKED_ON}>{date}</time>.{' '}<slot />
+    </p>
+  </header>
+  <div class="sources__groups">
+    {sectionsOf(page).map((id) => (
+      <section id={`sources-${SECTIONS[id].anchor[locale]}`}>
+        <h3>{t(SECTIONS[id].title)}</h3>
+        <ul>
+          {SOURCES[id].map((source) => (
+            <li>
+              <a href={source.url}><cite lang="en">{source.title}</cite>, {source.publisher}</a>
+              <span>{t(source.backs)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</section>

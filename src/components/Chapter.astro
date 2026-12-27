@@ -1,16 +1,21 @@
 ---
+import { SECTIONS, type SectionId } from '@/i18n/routes';
+import type { Locale } from '@/i18n/text';
+import SourcesLink from './SourcesLink.astro';
+
 interface Props {
-  id: string;
-  title: string;
+  section: SectionId;
 }
-const { id, title } = Astro.props;
+const { section } = Astro.props;
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const { anchor, title } = SECTIONS[section];
+const id = anchor[locale];
 ---
 
-<section class="chapter" id={id} aria-labelledby={`${id}-titulo`}>
+<section class="chapter" id={id} aria-labelledby={`${id}-title`}>
   <header class="chapter__head">
-    <h2 id={`${id}-titulo`}>{title}</h2>
-    <p><slot name="lead" /></p>
+    <h2 id={`${id}-title`}>{title[locale]}</h2>
+    <p><slot name="lead" /> <SourcesLink section={section} /></p>
   </header>
   <slot />
-  {Astro.slots.has('notes') && <div class="chapter__notes"><slot name="notes" /></div>}
 </section>

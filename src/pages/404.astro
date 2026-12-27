@@ -1,11 +1,17 @@
 ---
 import Base from '@/layouts/Base.astro';
+import { href } from '@/i18n/routes';
+import { c } from '@/i18n/text';
 ---
 
-<Base world="blue" title="Página no encontrada | Encaja" description="Esta dirección no existe en Encaja.">
+<!-- One file answers for every wrong address, so it speaks both languages. -->
+<Base world="blue" title={c('Página no encontrada | Encaja', 'Page not found | Encaja')} description={c('Esta dirección no existe en Encaja.', 'This address does not exist in Encaja.')}>
   <div class="missing">
     <h1>Esta pieza no encaja</h1>
     <p>La dirección que abriste no existe. Vuelve al inicio para elegir un tema.</p>
-    <a class="button button--machine" href="/">Ir al inicio</a>
+    <a class="button button--machine" href={href('home', 'es')}>Ir al inicio</a>
+    <div lang="en">
+      <p>The address you opened does not exist. <a href={href('home', 'en')}>Go to the home page in English</a>.</p>
+    </div>
   </div>
 </Base>

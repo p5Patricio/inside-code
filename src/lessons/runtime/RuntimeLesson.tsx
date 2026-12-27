@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { localized, useT } from '@/i18n/react';
+import { c } from '@/i18n/text';
 import { ACCESS_LABEL, CAPABILITIES, RUNTIMES, type Access, type Runtime } from '@/domain/runtimes';
 import { Glide } from '@/scene/motion';
 import { INK, MACHINE_CODE } from '@/scene/palette';
@@ -14,7 +16,10 @@ const SPOTS: [number, number][] = [
 const ORDER = ['page', 'input', 'network', 'files', 'server', 'database'] as const;
 const LIFT: Record<Access, number> = { yes: 0.3, ask: 0.3, no: -0.42 };
 
-export default function RuntimeLesson() {
+export default localized(RuntimeLesson);
+
+function RuntimeLesson() {
+  const t = useT();
   const [id, setId] = useState('browser');
   const runtime = RUNTIMES.find((r) => r.id === id)!;
 
@@ -22,19 +27,19 @@ export default function RuntimeLesson() {
     <div className="lesson lesson--side">
       <div className="lesson__panel">
         <Choices
-          legend="Pon JavaScript a correr en"
+          legend={t(c('Pon JavaScript a correr en', 'Run JavaScript in'))}
           showLegend
-          options={RUNTIMES.map((r) => ({ value: r.id, label: r.name }))}
+          options={RUNTIMES.map((r) => ({ value: r.id, label: t(r.name) }))}
           value={id}
           onChange={setId}
         />
         <div className="result" aria-live="polite">
-          <p>{runtime.explanation}</p>
+          <p>{t(runtime.explanation)}</p>
           <dl className="access">
-            {CAPABILITIES.map((c) => (
-              <div key={c.id} data-access={runtime.access[c.id]}>
-                <dt>{c.name}</dt>
-                <dd>{ACCESS_LABEL[runtime.access[c.id]]}</dd>
+            {CAPABILITIES.map((item) => (
+              <div key={item.id} data-access={runtime.access[item.id]}>
+                <dt>{t(item.name)}</dt>
+                <dd>{t(ACCESS_LABEL[runtime.access[item.id]])}</dd>
               </div>
             ))}
           </dl>
@@ -43,7 +48,7 @@ export default function RuntimeLesson() {
       <Stage
         world="blue"
         className="lesson__stage"
-        label={`El motor ${runtime.engine} dentro de ${runtime.name}, con cables hacia lo que puede usar.`}
+        label={t(c(`El motor ${runtime.engine} dentro de ${t(runtime.name)}, con cables hacia lo que puede usar.`, `The ${runtime.engine} engine inside ${t(runtime.name)}, with cables to what it can use.`))}
         bounds={{ center: [0, 0.75, 0.1], size: [9.4, 2.2, 6.4] }}
         view={[-0.3, 0.95, 1]}
       >
@@ -54,12 +59,13 @@ export default function RuntimeLesson() {
 }
 
 function RuntimeScene({ runtime }: { runtime: Runtime }) {
+  const t = useT();
   const { colors } = useSceneInfo();
   const swapped = runtime.engine !== 'V8';
   return (
     <>
       <Block size={[9.2, 0.3, 6.2]} color={colors.base} radius={0.14} />
-      <Engraving key={runtime.name} text={runtime.name} position={[0, 0.31, 2.55]} size={0.52} fixed />
+      <Engraving key={runtime.id} text={t(runtime.name)} position={[0, 0.31, 2.55]} size={0.52} fixed />
 
       {[false, true].map((other) => (
         <Glide key={String(other)} position={[0, other === swapped ? 0.3 : 0.3, 0]} scale={other === swapped ? 1 : 0} stiffness={140} damping={0.62}>
@@ -76,7 +82,7 @@ function RuntimeScene({ runtime }: { runtime: Runtime }) {
         const side = Math.sign(x);
         const inner = side * 1.15;
         const outer = x - side * 0.95;
-        const name = CAPABILITIES.find((c) => c.id === capability)!.name;
+        const name = t(CAPABILITIES.find((item) => item.id === capability)!.name);
         return (
           <group key={capability}>
             <Glide position={[x, LIFT[access], z]} delay={i * 0.05} stiffness={130} damping={0.6}>

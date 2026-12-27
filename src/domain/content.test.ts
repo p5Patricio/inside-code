@@ -33,7 +33,7 @@ describe('content', () => {
   it('describes each of the eight layer combinations differently', () => {
     const texts = new Set<string>();
     for (const html of [true, false]) for (const css of [true, false]) for (const js of [true, false]) {
-      texts.add(describeLayers({ html, css, js }));
+      texts.add(describeLayers({ html, css, js }).en);
     }
     expect(texts.size).toBe(8);
   });

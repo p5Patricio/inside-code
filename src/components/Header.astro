@@ -1,24 +1,58 @@
 ---
+import { href, type PageId } from '@/i18n/routes';
+import { c, translate, type Locale } from '@/i18n/text';
+
+interface Props {
+  page?: PageId;
+}
+const { page } = Astro.props;
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const t = translate(locale);
+const other: Locale = locale === 'es' ? 'en' : 'es';
 const links = [
-  { href: '/lenguajes', label: 'Lenguajes' },
-  { href: '/web', label: 'Desarrollo web' },
-];
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+  { page: 'languages', label: c('Lenguajes', 'Languages') },
+  { page: 'web', label: c('Desarrollo web', 'Web development') },
+] as const;
 ---
 
 <header class="site-header">
-  <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>
+  <a class="brand" href={href('home', locale)} aria-current={page === 'home' ? 'page' : undefined}>
     <svg viewBox="0 0 32 32" aria-hidden="true">
       <path fill="currentColor" fill-rule="evenodd" d="M0 0h32v32H0zM9 9v14h14V9z"></path>
       <circle cx="16" cy="16" r="9" fill="#ffc21a"></circle>
     </svg>
     Encaja
   </a>
-  <nav class="site-nav" aria-label="Principal">
+  <nav class="site-nav" aria-label={t(c('Principal', 'Main'))}>
     <ul>
-      {links.map(({ href, label }) => (
-        <li><a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a></li>
+      {links.map((link) => (
+        <li><a href={href(link.page, locale)} aria-current={page === link.page ? 'page' : undefined}>{t(link.label)}</a></li>
       ))}
     </ul>
   </nav>
+  <div class="site-tools">
+    <a class="tool" href={href(page ?? 'home', other)} hreflang={other} lang={other}>{other === 'en' ? 'English' : 'Español'}</a>
+    <button class="tool tool--theme" type="button" data-theme-toggle>
+      <span class="to-dark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 14.6A9 9 0 0 1 9.4 3.4a9 9 0 1 0 11.2 11.2z"></path></svg>
+        <span class="visually-hidden">{t(c('Cambiar a tema oscuro', 'Switch to dark theme'))}</span>
+      </span>
+      <span class="to-light">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" fill="currentColor"></circle>
+          <path stroke="currentColor" stroke-width="2.4" d="M12 1v3.5M12 19.5V23M1 12h3.5M19.5 12H23M4.2 4.2l2.5 2.5M17.3 17.3l2.5 2.5M4.2 19.8l2.5-2.5M17.3 6.7l2.5-2.5"></path>
+        </svg>
+        <span class="visually-hidden">{t(c('Cambiar a tema claro', 'Switch to light theme'))}</span>
+      </span>
+    </button>
+  </div>
 </header>
+
+<script>
+  import { watchTheme } from '@/theme/theme';
+  import { waveFrom } from '@/theme/wave';
+
+  watchTheme();
+  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+  button.addEventListener('click', () => waveFrom(button));
+</script>

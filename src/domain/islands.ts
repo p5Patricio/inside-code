@@ -1,50 +1,52 @@
+import { c, type Copy, type Label } from '@/i18n/text';
+
 export type BlockId = 'header' | 'sidebar' | 'article' | 'carousel' | 'footer';
 export type DeliveryId = 'spa' | 'ssr' | 'islands';
 
 export interface Block {
   id: BlockId;
-  name: string;
+  name: Copy;
   interactive: boolean;
 }
 
 export const BLOCKS: Block[] = [
-  { id: 'header', name: 'Buscador', interactive: true },
-  { id: 'sidebar', name: 'Menú', interactive: false },
-  { id: 'article', name: 'Artículo', interactive: false },
-  { id: 'carousel', name: 'Carrusel', interactive: true },
-  { id: 'footer', name: 'Pie', interactive: false },
+  { id: 'header', name: c('Buscador', 'Search'), interactive: true },
+  { id: 'sidebar', name: c('Menú', 'Menu'), interactive: false },
+  { id: 'article', name: c('Artículo', 'Article'), interactive: false },
+  { id: 'carousel', name: c('Carrusel', 'Carousel'), interactive: true },
+  { id: 'footer', name: c('Pie', 'Footer'), interactive: false },
 ];
 
 export interface Delivery {
   id: DeliveryId;
-  name: string;
-  example: string;
+  name: Copy;
+  example: Label;
   /** Does the HTML arrive already filled? */
   htmlReady: boolean;
-  explanation: string;
+  explanation: Copy;
 }
 
 export const DELIVERIES: Delivery[] = [
   {
     id: 'spa',
-    name: 'Todo en el navegador',
-    example: 'React solo',
+    name: c('Todo en el navegador', 'Everything in the browser'),
+    example: c('React solo', 'React alone'),
     htmlReady: false,
-    explanation: 'Llega una página vacía y JavaScript construye cada bloque en tu celular. Hasta que termina, no ves nada.',
+    explanation: c('Llega una página casi vacía y JavaScript construye cada bloque en tu celular. Hasta que empieza, no ves nada.', 'An almost empty page arrives and JavaScript builds every block on your phone. Until it starts, you see nothing.'),
   },
   {
     id: 'ssr',
-    name: 'Armado en el servidor',
+    name: c('Armado en el servidor', 'Built on the server'),
     example: 'Next.js, Nuxt',
     htmlReady: true,
-    explanation: 'La página llega lista para leer. Después baja el JavaScript para dar vida a los bloques, incluso a los que no lo necesitan. Las versiones recientes de Next.js permiten dejar partes solo en el servidor.',
+    explanation: c('La página llega lista para leer. En su forma clásica, después baja el JavaScript de todos los bloques, incluso de los que no lo necesitan. Next.js ya permite dejar partes solo en el servidor.', 'The page arrives ready to read. In its classic form, the JavaScript for every block comes next, even for those that do not need it. Next.js now lets you keep parts only on the server.'),
   },
   {
     id: 'islands',
-    name: 'Islas',
+    name: c('Islas', 'Islands'),
     example: 'Astro',
     htmlReady: true,
-    explanation: 'La página llega lista y solo los bloques interactivos cargan JavaScript. El artículo, el menú y el pie se quedan como HTML.',
+    explanation: c('La página llega lista y solo los bloques interactivos cargan JavaScript. El artículo, el menú y el pie se quedan como HTML.', 'The page arrives ready and only the interactive blocks load JavaScript. The article, the menu and the footer stay as HTML.'),
   },
 ];
 

@@ -3,38 +3,62 @@ import '@/styles/global.css';
 import monaSans from '@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2?url';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import { href, type PageId } from '@/i18n/routes';
+import type { Copy, Locale } from '@/i18n/text';
 
 interface Props {
-  title: string;
-  description: string;
+  title: Copy;
+  description: Copy;
   world: 'blue' | 'white';
+  /** Missing on the 404 page, which has no translated twin. */
+  page?: PageId;
 }
 
-const { title, description, world } = Astro.props;
-const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : null;
+const { title, description, world, page } = Astro.props;
+const locale = (Astro.currentLocale ?? 'es') as Locale;
+const absolute = (l: Locale) => (Astro.site && page ? new URL(href(page, l), Astro.site).href : null);
+const canonical = absolute(locale);
+const fields = world === 'blue' ? ['#0052e6', '#001f66'] : ['#edf3fd', '#04122e'];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!doctype html>
-<html lang="es-MX" data-world={world}>
+<html lang={locale === 'es' ? 'es-MX' : 'en'} data-world={world}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="theme-color" content={world === 'blue' ? '#0052e6' : '#edf3fd'} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      // Applies a saved theme before the first paint. The rest lives in src/theme.
+      try {
+        const saved = localStorage.getItem('color-scheme');
+        if (saved === 'light' || saved === 'dark') document.querySelector('meta[name="color-scheme"]').content = saved;
+      } catch {}
+    </script>
+    <title>{title[locale]}</title>
+    <meta name="description" content={description[locale]} />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content={fields[0]} />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={fields[1]} />
+    <meta property="og:title" content={title[locale]} />
+    <meta property="og:description" content={description[locale]} />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="es_MX" />
-    {canonical && <link rel="canonical" href={canonical} />}
-    {canonical && <meta property="og:url" content={canonical} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:locale" content={locale === 'es' ? 'es_MX' : 'en_US'} />
+    {canonical && (
+      <>
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang="es" href={absolute('es')} />
+        <link rel="alternate" hreflang="en" href={absolute('en')} />
+        <link rel="alternate" hreflang="x-default" href={absolute('es')} />
+        <meta property="og:url" content={canonical} />
+      </>
+    )}
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="preload" as="font" type="font/woff2" href={monaSans} crossorigin />
   </head>
   <body>
-    <a class="skip-link" href="#contenido">Ir al contenido</a>
-    <Header />
-    <main id="contenido"><slot /></main>
+    <a class="skip-link" href="#main">{locale === 'es' ? 'Ir al contenido' : 'Skip to content'}</a>
+    <Header page={page} />
+    <main id="main"><slot /></main>
     <Footer />
   </body>
 </html>
