@@ -1,4 +1,4 @@
-# Encaja
+# Inside Code
 
 Interactive 3D site, in Spanish and English, that explains programming languages and web development. A project by Symmetrical Code.
 
@@ -14,7 +14,7 @@ pnpm check    # types
 pnpm build    # static site in dist/
 ```
 
-Set `SITE_URL` when building to add canonical, language and Open Graph URLs. Set `BASE_PATH=/encaja` only if the site is served from a subfolder, as in `user.github.io/encaja`.
+Set `SITE_URL` when building to add canonical, language and Open Graph URLs. Set `BASE_PATH=/inside-code` only if the site is served from a subfolder, as in `user.github.io/inside-code`.
 
 ## Where things live
 

@@ -15,7 +15,7 @@ describe('routes', () => {
   });
 
   it('keeps working when the site is served from a subfolder', () => {
-    expect(href('home', 'es', undefined, '/encaja')).toBe('/encaja/');
-    expect(href('web', 'en', undefined, '/encaja/')).toBe('/encaja/en/web/');
+    expect(href('home', 'es', undefined, '/inside-code')).toBe('/inside-code/');
+    expect(href('web', 'en', undefined, '/inside-code/')).toBe('/inside-code/en/web/');
   });
 });
