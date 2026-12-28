@@ -23,6 +23,8 @@ interface GlideProps extends Omit<ThreeElements['group'], 'position' | 'scale' |
   position?: Vec3;
   scale?: number | Vec3;
   turn?: number;
+  /** Rotation around x: parts that fall flat. */
+  tilt?: number;
   /** Starting pose, for pieces that enter the scene. */
   from?: { position?: Vec3; scale?: number };
   delay?: number;
@@ -34,12 +36,12 @@ interface GlideProps extends Omit<ThreeElements['group'], 'position' | 'scale' |
 }
 
 /** A group that springs to its target pose whenever the props change. */
-export function Glide({ position = [0, 0, 0], scale = 1, turn = 0, from, delay = 0, stiffness = 120, damping = 0.72, children, ...rest }: GlideProps) {
+export function Glide({ position = [0, 0, 0], scale = 1, turn = 0, tilt = 0, from, delay = 0, stiffness = 120, damping = 0.72, children, ...rest }: GlideProps) {
   const group = useRef<THREE.Group>(null);
   const s: Vec3 = typeof scale === 'number' ? [scale, scale, scale] : scale;
-  const target = [...position, ...s, turn];
+  const target = [...position, ...s, turn, tilt];
   const start = from
-    ? [...(from.position ?? position), ...(from.scale === undefined ? s : [from.scale, from.scale, from.scale]), turn]
+    ? [...(from.position ?? position), ...(from.scale === undefined ? s : [from.scale, from.scale, from.scale]), turn, tilt]
     : target;
   const value = useRef<number[]>(start.slice());
   const speed = useRef<number[]>(start.map(() => 0));
@@ -94,6 +96,6 @@ function apply(group: THREE.Group | null, v: number[]) {
   if (!group) return;
   group.position.set(v[0]!, v[1]!, v[2]!);
   group.scale.set(Math.max(v[3]!, 0.0001), Math.max(v[4]!, 0.0001), Math.max(v[5]!, 0.0001));
-  group.rotation.y = v[6]!;
+  group.rotation.set(v[7]!, v[6]!, 0);
   group.visible = v[3]! > 0.002;
 }

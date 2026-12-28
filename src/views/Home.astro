@@ -1,42 +1,45 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Sources from '@/components/Sources.astro';
-import SorterLesson from '@/lessons/sorter/SorterLesson';
+import Arrow from '@/components/Arrow.astro';
+import ProcessorLesson from '@/lessons/processor/ProcessorLesson';
 import { href, section, sectionsOf } from '@/i18n/routes';
 import { c, translate, type Locale } from '@/i18n/text';
 
 const locale = (Astro.currentLocale ?? 'es') as Locale;
 const t = translate(locale);
-const boards = [
-  { world: 'blue', page: 'languages', title: c('Lenguajes', 'Languages'), text: c('De lo que escribes a lo que el procesador entiende.', 'From what you write to what the processor understands.') },
-  { world: 'white', page: 'web', title: c('Desarrollo web', 'Web development'), text: c('De una dirección en el navegador a una página que responde.', 'From an address in the browser to a page that answers.') },
+const topics = [
+  { page: 'languages', title: c('Lenguajes', 'Languages'), text: c('Cómo llega cada lenguaje al procesador, qué errores detiene y en qué proyectos conviene.', 'How each language reaches the processor, which errors it stops and which projects it suits.') },
+  { page: 'web', title: c('Desarrollo web', 'Web development'), text: c('Qué ocurre entre el navegador y el servidor, y qué papel tiene cada herramienta del frontend.', 'What happens between browser and server, and what each frontend tool is for.') },
 ] as const;
 ---
 
 <Base
   page="home"
   world="blue"
-  title={c('Inside Code: cómo funciona el código, pieza por pieza', 'Inside Code: how code works, piece by piece')}
-  description={c('Entiende los lenguajes de programación y el desarrollo web con piezas 3D que puedes mover. Un proyecto de Symmetrical Code.', 'Understand programming languages and web development with 3D pieces you can move. A project by Symmetrical Code.')}
+  title={c('Inside Code: cómo funciona la tecnología con la que se construye software', 'Inside Code: how the technology behind software works')}
+  description={c('Compara lenguajes, runtimes y frameworks con modelos 3D interactivos que muestran cómo funcionan por dentro. Un proyecto de Symmetrical Code.', 'Compare languages, runtimes and frameworks with interactive 3D models that show how they work inside. A project by Symmetrical Code.')}
 >
   <section class="hero">
     <div class="hero__title">
-      <h1>
-        <span>{t(c('Tu código es una esfera.', 'Your code is a sphere.'))}</span>
-        <span>{t(c('El procesador solo acepta cubos.', 'The processor only takes cubes.'))}</span>
-      </h1>
+      <h1>{t(c('Entiende la tecnología antes de elegirla', 'Understand the technology before you choose it'))}</h1>
+      <p>{t(c('Modelos 3D interactivos que muestran cómo funcionan por dentro los lenguajes, los runtimes y los frameworks, qué ventajas dan y qué cuestan.', 'Interactive 3D models that show how languages, runtimes and frameworks work inside, what they give you and what they cost.'))}</p>
+      <div class="actions">
+        <a class="button button--primary" href={href('languages', locale)}>{t(c('Explorar lenguajes', 'Explore languages'))}<Arrow /></a>
+        <a class="button button--secondary" href={href('web', locale)}>{t(c('Desarrollo web', 'Web development'))}</a>
+      </div>
     </div>
-    <SorterLesson client:load locale={locale} />
+    <ProcessorLesson client:load locale={locale} />
   </section>
 
-  <div class="boards">
-    {boards.map((board) => (
-      <section class:list={['board', board.world === 'white' && 'board--cut']} data-world={board.world}>
-        <h2><a href={href(board.page, locale)}>{t(board.title)}</a></h2>
-        <p>{t(board.text)}</p>
-        <ul class="board__questions">
-          {sectionsOf(board.page).map((id) => (
-            <li><a href={href(board.page, locale, id)}>{t(section(id).question ?? section(id).title)}</a></li>
+  <div class="topics">
+    {topics.map((topic) => (
+      <section class="topic">
+        <h2>{t(topic.title)}</h2>
+        <p>{t(topic.text)}</p>
+        <ul>
+          {sectionsOf(topic.page).map((id) => (
+            <li><a href={href(topic.page, locale, id)}>{t(section(id).question ?? section(id).title)}<Arrow /></a></li>
           ))}
         </ul>
       </section>

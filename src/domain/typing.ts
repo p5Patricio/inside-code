@@ -16,7 +16,7 @@ export interface TypingCase {
 export const CATCH_LABEL: Record<Catch, Copy> = {
   build: c('Antes de ejecutar', 'Before running'),
   run: c('Al ejecutar', 'While running'),
-  never: c('Nadie lo detiene', 'Nobody stops it'),
+  never: c('Llega al cliente', 'It reaches the customer'),
 };
 
 export const TYPING_CASES: TypingCase[] = [
@@ -25,7 +25,7 @@ export const TYPING_CASES: TypingCase[] = [
     code: c('let precio = "20";\nlet total = precio + 5;', 'let price = "20";\nlet total = price + 5;'),
     caught: 'never',
     output: '"205"',
-    meaning: c('JavaScript no se queja: convierte el 5 en texto y pega los dos. Tu cliente ve un total de 205 pesos.', 'JavaScript does not complain: it turns the 5 into text and joins the two. Your customer sees a total of 205 dollars.'),
+    meaning: c('JavaScript no marca ningún error: convierte el 5 en texto y une los dos valores. El cliente ve un total de 205.', 'JavaScript reports no error: it turns the 5 into text and joins the two values. The customer sees a total of 205.'),
   },
   {
     language: 'python',
@@ -39,7 +39,7 @@ export const TYPING_CASES: TypingCase[] = [
     code: c('let precio: number = "20";\nlet total = precio + 5;', 'let price: number = "20";\nlet total = price + 5;'),
     caught: 'build',
     output: "Type 'string' is not assignable to type 'number'.",
-    meaning: c('Dijiste que precio es un número, así que TypeScript te avisa en el editor y al compilar. Ojo: de fábrica avisa, pero igual genera el JavaScript. Con la opción noEmitOnError también lo detiene.', 'You said price is a number, so TypeScript warns you in the editor and when compiling. Careful: by default it warns you, but still produces the JavaScript. With the noEmitOnError option it stops it too.'),
+    meaning: c('Declaraste precio como número, así que TypeScript avisa en el editor y al compilar. De forma predeterminada avisa, pero aun así genera el JavaScript; con la opción noEmitOnError también lo detiene.', 'You declared price as a number, so TypeScript warns you in the editor and when compiling. By default it warns but still produces the JavaScript; with the noEmitOnError option it stops it too.'),
   },
   {
     language: 'java',

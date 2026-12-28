@@ -1,24 +1,28 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import * as THREE from 'three';
 import { useT } from '@/i18n/react';
-import { c, type Copy } from '@/i18n/text';
-import { BUILD_X, CHIP_X, GATE_X, PIECES, isBusy, sampleLane, type LanePlan, type Strategy } from '@/domain/race';
-import type { Language } from '@/domain/languages';
+import { c } from '@/i18n/text';
+import { BUILD_X, CHIP_X, GATE_X, GAP, PIECES, START_FRONT, TRAY_FRONT, isBusy, sampleLane, shownForm, type LanePlan } from '@/domain/race';
+import type { Language, Tool } from '@/domain/languages';
+import { SIGNAL } from '@/scene/draw';
+import { Box, Capacitors, Chip, Label, MASK, Metal, Pcb, printArea } from '@/scene/hardware';
 import { useSettle } from '@/scene/motion';
-import { MACHINE_CODE } from '@/scene/palette';
-import { Arch, Block, Engraving, HoledBlock, Plastic, holeFor } from '@/scene/parts';
-import { CUBE_HALF, pieceGeometry, shapePiece } from '@/scene/pieceGeometry';
 import { useSceneInfo } from '@/scene/Stage';
 
 export const LANE_SPACING = 2.1;
-const RADIUS = 0.36;
-const SURFACE = 0.55;
-const LANE_FROM = -10.1;
-const LANE_TO = 5.12;
-const ARCH: [number, number, number] = [1.6, 1.2, 1.5];
+const LANE_FROM = -10.3;
+const LANE_TO = 7.2;
+const CENTER = (LANE_FROM + LANE_TO) / 2;
+const TOP = 0.1;
+const INK = MASK.theirs.ink;
+const slots = Array.from({ length: PIECES }, (_, i) => i);
 
-const BUILD_NAME: Partial<Record<Strategy, Copy>> = { native: c('Compilador', 'Compiler'), bytecode: c('Compilador', 'Compiler'), transpiled: c('Quita tipos', 'Type remover') };
-const GATE_NAME: Partial<Record<Strategy, Copy>> = { interpreted: c('Intérprete', 'Interpreter'), jit: c('Motor JS', 'JS engine'), transpiled: c('Motor JS', 'JS engine'), bytecode: c('Máquina virtual', 'Virtual machine') };
+/** Where six packets rest in a row, given the first one. */
+const zone = (front: number) => ({ x: front - ((PIECES - 1) * GAP) / 2, w: PIECES * GAP + 0.12 });
+const SOURCE = zone(START_FRONT);
+const OUTPUT = zone(TRAY_FRONT);
+
+const FORMS = [SIGNAL.yours, SIGNAL.between, SIGNAL.live].map((color) => new THREE.Color(color));
 
 export interface RaceLane {
   language: Language;
@@ -34,24 +38,24 @@ interface RaceSceneProps {
 
 export function RaceScene({ lanes, runId, onTick }: RaceSceneProps) {
   const t = useT();
-  const { turned, colors } = useSceneInfo();
+  const { turned } = useSceneInfo();
   const clock = useRef({ run: 0, t: -1 });
   const finish = Math.max(...lanes.map((l) => l.plan.finish)) + 0.2;
   const updaters = useRef(new Map<string, (t: number) => void>());
 
   useSettle((dt, jump) => {
-    const c = clock.current;
-    if (c.run !== runId) {
-      c.run = runId;
-      c.t = runId === 0 ? -1 : 0;
+    const now = clock.current;
+    if (now.run !== runId) {
+      now.run = runId;
+      now.t = runId === 0 ? -1 : 0;
     } else if (runId !== 0) {
-      c.t = Math.min(finish, c.t + dt);
+      now.t = Math.min(finish, now.t + dt);
     }
     // Reduced motion: same story told in half-second steps instead of continuous travel.
-    const time = jump && c.t > 0 && c.t < finish ? Math.floor(c.t * 2) / 2 : c.t;
+    const time = jump && now.t > 0 && now.t < finish ? Math.floor(now.t * 2) / 2 : now.t;
     updaters.current.forEach((update) => update(time));
     onTick(time);
-    return runId !== 0 && c.t < finish;
+    return runId !== 0 && now.t < finish;
   }, [runId, lanes, turned]);
 
   const side = turned ? -1 : 1;
@@ -60,74 +64,91 @@ export function RaceScene({ lanes, runId, onTick }: RaceSceneProps) {
   return (
     <>
       {lanes.map((lane, i) => (
-        <Lane key={lane.language.id} lane={lane} z={z(i)} register={updaters.current} />
+        <Lane key={lane.language.id} lane={lane} z={z(i)} cpu={t(c('Procesador', 'Processor'))} register={updaters.current} />
       ))}
-      <HoledBlock
-        size={[1.9, SURFACE, lanes.length * LANE_SPACING - 0.1]}
-        position={[CHIP_X, 0, 0]}
-        color={colors.strong}
-        holes={lanes.map((_, i) => [0, z(i)])}
-        holeHalf={holeFor(RADIUS)}
-        pit="#000814"
-      />
-      <Engraving
-        text={t(c('Procesador', 'Processor'))}
-        position={turned ? [CHIP_X + 0.7, SURFACE + 0.01, 0] : [CHIP_X, 0.27, (lanes.length * LANE_SPACING) / 2 - 0.04]}
-        size={0.26}
-        color={MACHINE_CODE}
-        face={turned ? 'top' : 'front'}
-      />
     </>
   );
 }
 
-function Lane({ lane, z, register }: { lane: RaceLane; z: number; register: Map<string, (t: number) => void> }) {
-  const t = useT();
-  const { colors, turned } = useSceneInfo();
-  const { language, plan } = lane;
-  const pieces = useRef<(THREE.Mesh | null)[]>([]);
-  const shells = useRef<(THREE.Mesh | null)[]>([]);
-  const buildPress = useRef<THREE.Group>(null);
-  const gatePress = useRef<THREE.Group>(null);
-  const buildName = BUILD_NAME[language.strategy];
-  const gateName = GATE_NAME[language.strategy];
-  const slots = useMemo(() => Array.from({ length: PIECES }, (_, i) => i), []);
+/** One circuit board per language: source on the left, processor on the right. */
+function Lane({ lane: { language, plan }, z, cpu, register }: { lane: RaceLane; z: number; cpu: string; register: Map<string, (t: number) => void> }) {
+  const { turned } = useSceneInfo();
+  const packets = useRef<(THREE.Group | null)[]>([]);
+  const bodies = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const types = useRef<(THREE.Mesh | null)[]>([]);
+  const lights = useRef<Record<'build' | 'gate' | 'cpu', THREE.Mesh | null>>({ build: null, gate: null, cpu: null });
 
-  register.set(language.id, (t) => {
-    sampleLane(plan, Math.max(0, t)).forEach((state, i) => {
-      const mesh = pieces.current[i];
-      if (!mesh) return;
-      const half = THREE.MathUtils.lerp(1, CUBE_HALF, state.form) * RADIUS;
-      mesh.position.set(state.x, SURFACE + half - state.drop * 2 * half, 0);
-      // The last cube stays flush in the slot as proof that the lane finished.
-      mesh.visible = state.drop < 1 || i === PIECES - 1;
-      shapePiece(mesh, state.form);
-      const shell = shells.current[i];
-      if (shell) {
-        shell.position.set(state.x, SURFACE + RADIUS, 0);
-        shell.visible = state.shell > 0.02;
-        shell.scale.setScalar(1 + (1 - state.shell) * 0.5);
-      }
+  register.set(language.id, (time) => {
+    sampleLane(plan, Math.max(0, time)).forEach((state, i) => {
+      const packet = packets.current[i];
+      if (!packet) return;
+      packet.position.x = state.x;
+      packet.visible = state.drop < 1;
+      bodies.current[i]?.color.copy(FORMS[shownForm(state.form, language.strategy) * 2]!);
+      const shell = types.current[i];
+      if (shell) shell.visible = state.shell > 0.5;
     });
-    press(buildPress.current, t >= 0 && isBusy(plan.buildVisits, t), t);
-    press(gatePress.current, t >= 0 && isBusy(plan.gateVisits, t), t);
+    const { build, gate, cpu: core } = lights.current;
+    if (build) build.visible = time >= 0 && isBusy(plan.buildVisits, time);
+    if (gate) gate.visible = time >= 0 && isBusy(plan.gateVisits, time);
+    if (core) core.visible = plan.arrivals.some((at) => time >= at - 0.12 && time < at + 0.25);
   });
 
   return (
     <group position-z={z}>
-      <Block size={[LANE_TO - LANE_FROM, SURFACE, 1.62]} position={[(LANE_FROM + LANE_TO) / 2, 0, 0]} color={colors.base} radius={0.1} />
-      <Engraving text={language.name} position={[turned ? LANE_FROM + 0.8 : LANE_FROM + 1.1, SURFACE + 0.01, 0]} size={0.42} maxWidth={turned ? 1.45 : 1.85} />
-      {buildName && <Station x={BUILD_X} name={t(buildName)} press={buildPress} />}
-      {gateName && <Station x={GATE_X} name={t(gateName)} press={gatePress} />}
+      <Pcb
+        size={[LANE_TO - LANE_FROM, 1.86]}
+        position={[CENTER, 0, 0]}
+        px={105}
+        seed={language.name.length * 7 + 3}
+        deps={[language.id]}
+        draw={(g, at, px) => {
+          const board = (x: number, dz: number) => at(x - CENTER, dz);
+          // Quiet strip where the packets travel, with the copper bus under them.
+          const [x0, y0] = board(SOURCE.x - SOURCE.w / 2, -0.36);
+          const [x1] = board(CHIP_X, 0);
+          g.fillStyle = MASK.theirs.base;
+          g.fillRect(x0 - px * 0.1, y0 - px * 0.08, x1 - x0, px * 0.88);
+          g.strokeStyle = '#8f7336';
+          g.lineWidth = px * 0.022;
+          for (let i = 0; i < 6; i++) {
+            const y = y0 + px * (0.1 + i * 0.104);
+            g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+          }
+          printArea(g, board, px, { ...SOURCE, z: 0, d: 0.76 }, INK);
+          if (language.output) printArea(g, board, px, { ...OUTPUT, z: 0, d: 0.76 }, INK);
+          const [nx, ny] = board(LANE_FROM + 0.12, -0.62);
+          g.fillStyle = MASK.theirs.edge;
+          g.fillRect(nx, ny, px * 2.45, px * 1.24);
+        }}
+      >
+        <Label text={language.name} position={[(turned ? LANE_FROM + 0.95 : LANE_FROM + 1.35) - CENTER, 0.012, 0]} size={0.4} maxWidth={turned ? 1.6 : 2.2} color="#ffffff" />
+        <Label text={language.source} position={[(turned ? SOURCE.x - SOURCE.w / 2 - 0.2 : SOURCE.x) - CENTER, 0.012, turned ? 0 : 0.62]} size={0.23} mono color={INK} />
+        {language.output && <Label text={language.output} position={[(turned ? OUTPUT.x - OUTPUT.w / 2 - 0.04 : OUTPUT.x) - CENTER, 0.012, turned ? 0 : 0.62]} size={0.23} mono color={INK} />}
+        <Capacitors from={[LANE_FROM + 3.1 - CENTER, 0, -0.72]} count={9} step={0.24} />
+        <Capacitors from={[OUTPUT.x - 1.5 - CENTER, 0, -0.72]} count={12} step={0.24} />
+      </Pcb>
+
+      {language.builder && <Station x={BUILD_X} tool={language.builder} light={(node) => { lights.current.build = node; }} />}
+      {language.runner && <Station x={GATE_X} tool={language.runner} light={(node) => { lights.current.gate = node; }} />}
+
+      {/* Processor: socket, substrate and heat spreader. */}
+      <group position={[CHIP_X, TOP, 0]}>
+        <Glow size={[1.72, 1.66]} ref={(node) => { lights.current.cpu = node; }} />
+        <Box size={[1.58, 0.1, 1.52]}><meshStandardMaterial color="#0f3f4c" roughness={0.45} /></Box>
+        <Box size={[1.36, 0.3, 1.3]} position={[0, 0.08, 0]} radius={0.06}><Metal color="#9aa3b0" roughness={0.38} /></Box>
+        <Label text={cpu} position={[0, 0.386, 0]} size={0.23} maxWidth={1.16} color="#1b2230" />
+      </group>
+
       {slots.map((i) => (
-        <group key={i}>
-          <mesh ref={(node) => { pieces.current[i] = node; }} geometry={pieceGeometry()} scale={RADIUS} castShadow receiveShadow>
-            <Plastic roughness={0.3} />
-          </mesh>
+        <group key={i} ref={(node) => { packets.current[i] = node; }} position={[0, TOP + 0.02, 0]}>
+          <Box size={[0.5, 0.1, 0.4]} radius={0.02}>
+            <meshBasicMaterial ref={(node) => { bodies.current[i] = node; }} toneMapped={false} />
+          </Box>
           {language.strategy === 'transpiled' && (
-            <mesh ref={(node) => { shells.current[i] = node; }} rotation-x={Math.PI / 2 - 0.35}>
-              <torusGeometry args={[RADIUS * 1.08, 0.055, 12, 40]} />
-              <Plastic color="#ffffff" />
+            <mesh ref={(node) => { types.current[i] = node; }} position-y={0.04}>
+              <boxGeometry args={[0.62, 0.06, 0.54]} />
+              <meshBasicMaterial color="#ffffff" toneMapped={false} />
             </mesh>
           )}
         </group>
@@ -136,19 +157,20 @@ function Lane({ lane, z, register }: { lane: RaceLane; z: number; register: Map<
   );
 }
 
-function press(group: THREE.Group | null, busy: boolean, t: number) {
-  if (group) group.position.y = SURFACE + ARCH[1] + (busy ? -0.02 + Math.abs(Math.sin(t * 14)) * 0.12 : 0.12);
-}
-
-function Station({ x, name, press: ref }: { x: number; name: string; press: React.RefObject<THREE.Group | null> }) {
-  const { colors } = useSceneInfo();
+function Station({ x, tool, light }: { x: number; tool: Tool; light: React.Ref<THREE.Mesh> }) {
+  const t = useT();
   return (
-    <group position-x={x}>
-      <Arch size={ARCH} opening={0.84} position={[0, SURFACE, 0]} color={colors.body} />
-      <group ref={ref} position-y={SURFACE + ARCH[1] + 0.12}>
-        <Block size={[1.44, 0.24, 1.3]} color={colors.deep} radius={0.06} />
-        <Engraving text={name} position={[0, 0.245, 0]} size={0.27} maxWidth={1.28} />
-      </group>
+    <group position={[x, TOP, 0]}>
+      <Glow size={[1.68, 1.42]} ref={light} />
+      <Chip size={[1.5, 1.22]} height={0.36} label={tool.name} note={t(tool.job)} />
     </group>
   );
 }
+
+/** Lit frame under a part: on while it works. */
+const Glow = ({ size: [w, d], ref }: { size: [number, number]; ref: React.Ref<THREE.Mesh> }) => (
+  <mesh ref={ref} position-y={0.02} visible={false}>
+    <boxGeometry args={[w, 0.06, d]} />
+    <meshBasicMaterial color={SIGNAL.live} toneMapped={false} />
+  </mesh>
+);

@@ -2,32 +2,32 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { localized, useT } from '@/i18n/react';
 import { c, type Copy } from '@/i18n/text';
 import { LANGUAGES, languageById, type LanguageId } from '@/domain/languages';
-import { PIECES, planLane, sampleLane, sampleStatus, type Phase, type RunMode, type Strategy } from '@/domain/race';
+import { PIECES, planLane, sampleLane, sampleStatus, shownForm, type Phase, type RunMode, type Strategy } from '@/domain/race';
 import { Stage } from '@/scene/Stage';
-import { Choices, RunButton, Toggles } from '@/ui/controls';
+import { Choices, Button, Toggles } from '@/ui/controls';
 import { useNarrow } from '@/ui/useNarrow';
 import { LANE_SPACING, RaceScene, type RaceLane } from './RaceScene';
 
 const MAX_LANES = 4;
 
 const PHASE_TEXT: Record<Strategy, Record<'building' | 'running', Copy>> = {
-  interpreted: { building: c('', ''), running: c('Traduce una línea, la ejecuta y pasa a la siguiente.', 'Translates one line, runs it and moves on to the next.') },
-  jit: { building: c('', ''), running: c('Empieza línea por línea y compila lo que se repite.', 'Starts line by line and compiles what repeats.') },
-  transpiled: { building: c('Revisa los tipos y los quita. Todavía no corre nada.', 'Checks the types and removes them. Nothing runs yet.'), running: c('Ya es JavaScript: corre igual que él.', 'It is JavaScript now: it runs just like it.') },
-  bytecode: { building: c('Compila a una forma intermedia.', 'Compiles to an intermediate form.'), running: c('La máquina virtual termina la traducción.', 'The virtual machine finishes the translation.') },
-  native: { building: c('Compila todo antes de empezar.', 'Compiles everything before starting.'), running: c('Todo son cubos: corre sin traductor.', 'All cubes: it runs without a translator.') },
+  interpreted: { building: c('', ''), running: c('Procesa una instrucción, la ejecuta y pasa a la siguiente.', 'Processes one instruction, runs it and moves on to the next.') },
+  jit: { building: c('', ''), running: c('Empieza interpretando y compila lo que se repite.', 'Starts by interpreting and compiles what repeats.') },
+  transpiled: { building: c('Revisa los tipos y los quita. Todavía no corre nada.', 'Checks the types and removes them. Nothing runs yet.'), running: c('Ya es JavaScript y se ejecuta igual que él.', 'It is JavaScript now and runs exactly like it.') },
+  bytecode: { building: c('Compila a un formato intermedio.', 'Compiles to an intermediate format.'), running: c('La máquina virtual termina la traducción.', 'The virtual machine finishes the translation.') },
+  native: { building: c('Compila todo antes de empezar.', 'Compiles everything before starting.'), running: c('Todo es código máquina: se ejecuta sin traductor.', 'It is all machine code: it runs without a translator.') },
 };
 
 interface LaneReadout {
   phase: Phase;
   arrived: number;
-  /** Rounded shape of each piece, for the small pieces in the text. */
+  /** Rounded form of each instruction, for the bar in the text. */
   forms: number[];
 }
 
 const readoutAt = (lane: RaceLane, t: number): LaneReadout => ({
   ...sampleStatus(lane.plan, t),
-  forms: sampleLane(lane.plan, Math.max(0, t)).map((p) => Math.round(p.form * 2) / 2),
+  forms: sampleLane(lane.plan, Math.max(0, t)).map((p) => shownForm(p.form, lane.language.strategy)),
 });
 
 export default localized(RaceLesson);
@@ -84,36 +84,42 @@ function RaceLesson() {
     <div className="lesson lesson--wide race" style={{ '--lanes': lanes.length } as React.CSSProperties}>
       <Stage
         world="blue"
+        studio
         className="race__stage"
         turnWhenTall
-        label={t(c('Carriles que llevan piezas de código hasta el procesador', 'Lanes that carry pieces of code to the processor'))  + `: ${lanes.map((l) => l.language.name).join(', ')}.`}
-        bounds={{ center: [-1.55, 0.75, 0], size: [17.4, 1.9, lanes.length * LANE_SPACING] }}
-        view={[-0.22, 0.86, 1]}
+        label={t(c('Una tarjeta de circuito por lenguaje lleva sus instrucciones hasta el procesador', 'One circuit board per language carries its instructions to the processor'))  + `: ${lanes.map((l) => l.language.name).join(', ')}.`}
+        bounds={{ center: [-1.55, 0.25, 0], size: [17.6, 0.6, lanes.length * LANE_SPACING] }}
+        view={[-0.1, 1.1, 1]}
       >
         <RaceScene lanes={lanes} runId={runId} onTick={onTick} />
       </Stage>
 
       <div className="race__controls">
         <Toggles
-          legend={t(c('Lenguajes en la pista, hasta cuatro', 'Languages on the track, up to four'))}
+          legend={t(c('Lenguajes que quieres comparar, hasta cuatro', 'Languages to compare, up to four'))}
           showLegend
           options={LANGUAGES.map((l) => ({ value: l.id, label: l.name, disabled: full && !selected.includes(l.id) }))}
           values={selected}
           onToggle={toggle}
         />
         <Choices
-          legend={t(c('¿Qué ejecución?', 'Which run?'))}
+          legend={t(c('Ejecución', 'Run'))}
           showLegend
           options={[
-            { value: 'first', label: t(c('La primera vez', 'The first time')) },
-            { value: 'again', label: t(c('Las siguientes', 'The next ones')) },
+            { value: 'first', label: t(c('Primera vez', 'First time')) },
+            { value: 'again', label: t(c('Siguientes', 'Next times')) },
           ]}
           value={mode}
           onChange={changeMode}
         />
-        <RunButton onClick={() => setRunId((n) => n + 1)}>{t(runId === 0 ? c('Ejecutar', 'Run') : c('Ejecutar otra vez', 'Run again'))}</RunButton>
+        <Button onClick={() => setRunId((n) => n + 1)}>{t(runId === 0 ? c('Ejecutar', 'Run') : c('Ejecutar otra vez', 'Run again'))}</Button>
       </div>
 
+      <ul className="legend">
+        <li data-kind="yours">{t(c('Código fuente', 'Source code'))}</li>
+        <li data-kind="between">{t(c('Código intermedio', 'Intermediate code'))}</li>
+        <li data-kind="machine">{t(c('Instrucciones de máquina', 'Machine instructions'))}</li>
+      </ul>
       <ul className="race__readouts">
         {lanes.map(({ language }, i) => {
           const readout = readouts[i];
@@ -121,7 +127,7 @@ function RaceLesson() {
           return (
             <li key={language.id}>
               <h2 className="h3">{language.name}</h2>
-              <MiniPieces forms={readout?.forms ?? []} arrived={readout?.arrived ?? 0} />
+              <Progress forms={readout?.forms ?? []} arrived={readout?.arrived ?? 0} />
               <p>
                 {phase === 'waiting' && t(language.route)}
                 {(phase === 'building' || phase === 'running') && t(PHASE_TEXT[language.strategy][phase])}
@@ -136,10 +142,10 @@ function RaceLesson() {
   );
 }
 
-function MiniPieces({ forms, arrived }: { forms: number[]; arrived: number }) {
+function Progress({ forms, arrived }: { forms: number[]; arrived: number }) {
   const t = useT();
   return (
-    <span className="mini-pieces" role="img" aria-label={t(c(`${arrived} de ${PIECES} líneas ejecutadas`, `${arrived} of ${PIECES} lines run`))}>
+    <span className="progress" role="img" aria-label={t(c(`${arrived} de ${PIECES} instrucciones ejecutadas`, `${arrived} of ${PIECES} instructions run`))}>
       {forms.map((form, i) => (
         <i key={i} data-form={form} data-arrived={i < arrived || undefined} />
       ))}

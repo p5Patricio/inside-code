@@ -1,0 +1,26 @@
+---
+import { LANGUAGES } from '@/domain/languages';
+import { c, translate, type Locale } from '@/i18n/text';
+
+const t = translate((Astro.currentLocale ?? 'es') as Locale);
+---
+
+<ul class="comparison">
+  {LANGUAGES.map(({ name, tradeoffs, pick }) => (
+    <li>
+      <h3>{name}</h3>
+      <div data-kind="gain">
+        <h4>{t(c('Ventajas', 'Advantages'))}</h4>
+        <ul>{tradeoffs.gains.map((item) => <li>{t(item)}</li>)}</ul>
+      </div>
+      <div data-kind="cost">
+        <h4>{t(c('Desventajas', 'Disadvantages'))}</h4>
+        <ul>{tradeoffs.costs.map((item) => <li>{t(item)}</li>)}</ul>
+      </div>
+      <div>
+        <h4>{t(c('Lo recomendamos para', 'We recommend it for'))}</h4>
+        <p>{t(pick)}</p>
+      </div>
+    </li>
+  ))}
+</ul>

@@ -8,6 +8,7 @@ import TypingLesson from '@/lessons/typing/TypingLesson';
 import PackagingLesson from '@/lessons/packaging/PackagingLesson';
 import FitLesson from '@/lessons/fit/FitLesson';
 import RuntimeLesson from '@/lessons/runtime/RuntimeLesson';
+import LanguageTradeoffs from '@/components/LanguageTradeoffs.astro';
 import { href, section } from '@/i18n/routes';
 import { c, translate, type Locale } from '@/i18n/text';
 
@@ -19,52 +20,57 @@ const early = { rootMargin: '400px' };
 <Base
   page="languages"
   world="blue"
-  title={c('Lenguajes de programación, en piezas | Inside Code', 'Programming languages, in pieces | Inside Code')}
-  description={c('Python, JavaScript, TypeScript, Java, C#, Go y Rust: cómo llega cada uno al procesador, dónde atrapa tus errores y para qué conviene.', 'Python, JavaScript, TypeScript, Java, C#, Go and Rust: how each one reaches the processor, where it catches your mistakes and what it is good for.')}
+  title={c('Lenguajes de programación: cómo funcionan y cuál elegir | Inside Code', 'Programming languages: how they work and which to choose | Inside Code')}
+  description={c('Python, JavaScript, TypeScript, Java, C#, Go y Rust: cómo llega cada uno al procesador, cuándo detecta errores, qué ventajas y desventajas tiene y para qué conviene.', 'Python, JavaScript, TypeScript, Java, C#, Go and Rust: how each one reaches the processor, when it detects errors, its advantages and disadvantages, and what it suits.')}
 >
   <div class="page-intro page-intro--split" id={section('race').anchor[locale]}>
-    <h1>{t(c('Todos llegan al procesador. Cambia cuándo se traducen.', 'They all reach the processor. What changes is when they get translated.'))}</h1>
-    <p>{t(c('Cada esfera es una línea de tu programa. Ponlas a correr y fíjate en qué momento se vuelven cubos.', 'Each sphere is a line of your program. Set them running and watch when they turn into cubes.'))} <SourcesLink section="race" /></p>
+    <h1>{t(c('Todo lenguaje termina en código máquina. Cambia el momento en que se traduce.', 'Every language ends up as machine code. What changes is when it is translated.'))}</h1>
+    <p>{t(c('Cada tarjeta representa la cadena de herramientas de un lenguaje. Ejecuta el mismo programa en varios y compara qué se traduce antes y qué se traduce durante la ejecución.', 'Each board represents the toolchain of one language. Run the same program in several and compare what is translated beforehand and what is translated during execution.'))} <SourcesLink section="race" /></p>
   </div>
   <RaceLesson client:load locale={locale} />
   <div class="chapter__notes">
     <div>
-      <h2 class="h3">{t(c('¿Por qué Rust no gana siempre?', 'Why does Rust not always win?'))}</h2>
-      <p>{t(c('La primera vez paga toda la traducción por adelantado. Cambia a "Las siguientes" y verás la ventaja: la traducción ya está hecha.', 'The first time, it pays for the whole translation up front. Switch to "The next ones" and you will see the advantage: the translation is already done.'))}</p>
+      <h2 class="h3">{t(c('Compilar antes tiene un costo inicial', 'Compiling first has an upfront cost'))}</h2>
+      <p>{t(c('Rust y Go traducen todo el programa antes de la primera ejecución. En "Siguientes" se ve la ventaja: el ejecutable ya existe y no queda nada por traducir.', 'Rust and Go translate the whole program before the first run. "Next times" shows the advantage: the executable already exists and there is nothing left to translate.'))}</p>
     </div>
     <div>
       <h2 class="h3">{t(c('Interpretado no significa lento', 'Interpreted does not mean slow'))}</h2>
-      <p>{t(c('JavaScript empieza interpretado y el motor compila lo que más se repite. Por eso acelera a media carrera.', 'JavaScript starts interpreted and the engine compiles what repeats the most. That is why it speeds up mid-race.'))}</p>
+      <p>{t(c('El motor de JavaScript compila durante la ejecución el código que más se repite. Por eso un programa que lleva tiempo corriendo suele ir más rápido que al inicio.', 'The JavaScript engine compiles the code that repeats most during execution. That is why a program that has been running for a while is usually faster than at the start.'))}</p>
     </div>
     <div>
-      <h2 class="h3">{t(c('¿Y Python no genera bytecode?', 'Does Python not produce bytecode?'))}</h2>
-      <p>{t(c('Sí, también pasa por una forma intermedia, pero lo hace solo y en el momento de ejecutar. Tú no tienes que compilarlo a mano.', 'Yes, it goes through an intermediate form too, but it does so on its own, when it runs. You do not have to compile it by hand.'))}</p>
+      <h2 class="h3">{t(c('Python también genera bytecode', 'Python produces bytecode too'))}</h2>
+      <p>{t(c('CPython convierte tu código en un formato intermedio de forma automática y luego lo interpreta. El esquema une ambos pasos en el chip del intérprete.', 'CPython turns your code into an intermediate format automatically and then interprets it. The diagram joins both steps in the interpreter chip.'))}</p>
     </div>
   </div>
 
   <Chapter section="types">
-    <Fragment slot="lead">{t(c('Un tipo dice qué clase de dato es algo: texto, número, fecha. La diferencia entre lenguajes está en cuándo lo revisan.', 'A type says what kind of data something is: text, number, date. The difference between languages is when they check it.'))}</Fragment>
+    <Fragment slot="lead">{t(c('Un tipo indica qué clase de dato es algo: texto, número, fecha. Cuanto antes se revisa, más barato es corregir un error.', 'A type states what kind of data something is: text, number, date. The earlier it is checked, the cheaper a mistake is to fix.'))}</Fragment>
     <TypingLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <Chapter section="exe">
-    <Fragment slot="lead">{t(c('Un .exe es una caja que Windows sabe abrir. Rust la llena de cubos. Python y JavaScript tienen que meter también a su traductor.', 'An .exe is a box Windows knows how to open. Rust fills it with cubes. Python and JavaScript need to bring their translator too.'))}</Fragment>
+    <Fragment slot="lead">{t(c('Un .exe es un archivo que Windows puede ejecutar. Unos lenguajes lo llenan solo con código máquina; otros deben incluir también el programa que los interpreta.', 'An .exe is a file Windows can run. Some languages fill it with machine code only; others also need to include the program that interprets them.'))}</Fragment>
     <PackagingLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <Chapter section="uses">
-    <Fragment slot="lead">{t(c('No hay un mejor lenguaje, hay uno que te pone menos obstáculos para lo que quieres hacer. Elige una meta y mira cuáles crecen. La altura es criterio de Symmetrical Code, no una medición.', 'There is no best language, only one that puts fewer obstacles in the way of what you want to do. Pick a goal and see which ones grow. The height is the judgement of Symmetrical Code, not a measurement.'))}</Fragment>
+    <Fragment slot="lead">{t(c('No existe el mejor lenguaje, sino el más adecuado para cada proyecto. Los niveles son criterio de Symmetrical Code, no una medición.', 'There is no best language, only the one that suits each project. The levels are the judgement of Symmetrical Code, not a measurement.'))}</Fragment>
     <FitLesson client:visible={early} locale={locale} />
   </Chapter>
 
+  <Chapter section="tradeoffs">
+    <Fragment slot="lead">{t(c('Elegir un lenguaje es aceptar un costo a cambio de un beneficio. Esto es lo que ganas y lo que asumes con cada uno.', 'Choosing a language means accepting a cost in return for a benefit. This is what you gain and what you take on with each one.'))}</Fragment>
+    <LanguageTradeoffs />
+  </Chapter>
+
   <Chapter section="runtimes">
-    <Fragment slot="lead">{t(c('El motor sabe ejecutar JavaScript, pero solo puede tocar aquello a lo que lo conectes. Cámbialo de lugar y cambia lo que puede hacer.', 'The engine knows how to run JavaScript, but it can only touch what you connect it to. Move it somewhere else and what it can do changes.'))}</Fragment>
+    <Fragment slot="lead">{t(c('Un motor ejecuta JavaScript, pero por sí solo no accede a archivos, red ni pantalla. El entorno decide a qué se conecta.', 'An engine runs JavaScript, but on its own it has no access to files, network or screen. The environment decides what it is connected to.'))}</Fragment>
     <RuntimeLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <a class="next-route" href={href('web', locale)} data-world="white">
-    <span class="next-route__title">{t(c('Ahora mira qué pasa cuando abres una página', 'Now see what happens when you open a page'))}</span>
-    <span>{t(c('Sigue con desarrollo web', 'Continue with web development'))}</span>
+    <span class="next-route__title">{t(c('Del lenguaje al navegador: cómo funciona el desarrollo web', 'From language to browser: how web development works'))}</span>
+    <span>{t(c('Continuar con desarrollo web', 'Continue with web development'))}</span>
   </a>
-  <Sources page="languages">{t(c('Los mensajes de error los obtuvimos ejecutando cada ejemplo.', 'We got the error messages by running each example.'))}</Sources>
+  <Sources page="languages">{t(c('Los mensajes de error se obtuvieron ejecutando cada ejemplo. Las recomendaciones son criterio de Symmetrical Code.', 'The error messages come from running each example. Recommendations are the judgement of Symmetrical Code.'))}</Sources>
 </Base>

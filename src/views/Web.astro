@@ -20,37 +20,37 @@ const early = { rootMargin: '400px' };
 <Base
   page="web"
   world="white"
-  title={c('Desarrollo web, en piezas | Inside Code', 'Web development, in pieces | Inside Code')}
+  title={c('Desarrollo web: cómo funciona y qué tecnología elegir | Inside Code', 'Web development: how it works and which technology to choose | Inside Code')}
   description={c('Qué pasa cuando abres una página, qué hacen HTML, CSS y JavaScript, y en qué se distinguen una librería, una librería de estilos y un framework.', 'What happens when you open a page, what HTML, CSS and JavaScript do, and how a library, a styling library and a framework differ.')}
 >
   <div class="page-intro page-intro--split" id={section('request').anchor[locale]}>
-    <h1>{t(c('Abrir una página es pedirla, armarla y traerla de vuelta.', 'Opening a page means asking for it, building it and bringing it back.'))}</h1>
-    <p>{t(c('Ocurre tan rápido que no se nota. Aquí recorres un caso típico, paso a paso.', 'It happens so fast you do not notice. Here you walk through a typical case, step by step.'))} <SourcesLink section="request" /></p>
+    <h1>{t(c('Qué ocurre entre que escribes una dirección y ves la página', 'What happens between typing an address and seeing the page'))}</h1>
+    <p>{t(c('El navegador, el servidor y la base de datos intercambian mensajes en cada visita. Este es un caso típico, paso a paso.', 'Browser, server and database exchange messages on every visit. This is a typical case, step by step.'))} <SourcesLink section="request" /></p>
   </div>
   <RequestLesson client:load locale={locale} />
 
   <Chapter section="layers">
-    <Fragment slot="lead">{t(c('HTML pone las piezas, CSS las acomoda y las pinta, JavaScript las hace responder. Apaga uno y verás qué parte hacía.', 'HTML puts the parts there, CSS arranges and paints them, JavaScript makes them respond. Turn one off and you will see which part it did.'))}</Fragment>
+    <Fragment slot="lead">{t(c('HTML define el contenido, CSS el diseño y JavaScript el comportamiento. Activa o desactiva cada uno para ver qué aporta.', 'HTML defines the content, CSS the design and JavaScript the behaviour. Turn each one on or off to see what it contributes.'))}</Fragment>
     <LayersLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <Chapter section="assembly">
-    <Fragment slot="lead">{t(c('Lo amarillo es tuyo y lo azul lo hizo alguien más. La diferencia está en quién sostiene a quién.', 'Yellow is yours and blue was made by someone else. The difference is who holds up whom.'))}</Fragment>
+    <Fragment slot="lead">{t(c('La diferencia está en quién controla la ejecución: tu código o la herramienta. Las placas negras con dorado son tuyas; las azules, de terceros.', 'The difference is who controls execution: your code or the tool. Black and gold boards are yours; blue ones belong to third parties.'))}</Fragment>
     <AssemblyLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <Chapter section="stacks">
-    <Fragment slot="lead">{t(c('Next.js, React y Node.js no compiten entre sí: van uno encima del otro. Cambia de torre y mira qué piezas comparten.', 'Next.js, React and Node.js do not compete: they go one on top of the other. Change towers and see which parts they share.'))}</Fragment>
+    <Fragment slot="lead">{t(c('Next.js, React y Node.js no compiten entre sí: cada uno resuelve una capa distinta. La altura indica cuánto trabajo cubre cada capa, según nuestro criterio.', 'Next.js, React and Node.js do not compete: each one solves a different layer. The height shows how much work each layer covers, in our judgement.'))}</Fragment>
     <StackLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <Chapter section="islands">
-    <Fragment slot="lead">{t(c('Cada bloque amarillo es código que tu visitante descarga y su celular ejecuta. Compara tres maneras de entregar la misma página.', 'Each yellow block is code your visitor downloads and their phone runs. Compare three ways of delivering the same page.'))}</Fragment>
+    <Fragment slot="lead">{t(c('Cada lámina ámbar es JavaScript que el visitante descarga y su dispositivo ejecuta. Compara tres formas de entregar la misma página.', 'Each amber sheet is JavaScript the visitor downloads and their device runs. Compare three ways of delivering the same page.'))}</Fragment>
     <IslandsLesson client:visible={early} locale={locale} />
   </Chapter>
 
   <Chapter section="backend">
-    <Fragment slot="lead">{t(c('En casi cualquier lenguaje. Al navegador le da igual: solo recibe HTML, CSS, JavaScript o datos.', 'In almost any language. The browser does not mind: it only receives HTML, CSS, JavaScript or data.'))}</Fragment>
+    <Fragment slot="lead">{t(c('En casi cualquier lenguaje. Para el navegador no hay diferencia, porque solo recibe HTML, CSS, JavaScript o datos.', 'In almost any language. It makes no difference to the browser, which only receives HTML, CSS, JavaScript or data.'))}</Fragment>
     <ul class="backends">
       {BACKENDS.map((b) => (
         <li>
@@ -62,8 +62,8 @@ const early = { rootMargin: '400px' };
   </Chapter>
 
   <a class="next-route" href={href('languages', locale)} data-world="blue">
-    <span class="next-route__title">{t(c('Ahora mira cómo llega tu código al procesador', 'Now see how your code reaches the processor'))}</span>
-    <span>{t(c('Sigue con los lenguajes', 'Continue with languages'))}</span>
+    <span class="next-route__title">{t(c('Del navegador al procesador: cómo funcionan los lenguajes', 'From browser to processor: how languages work'))}</span>
+    <span>{t(c('Continuar con los lenguajes', 'Continue with languages'))}</span>
   </a>
   <Sources page="web">{t(c('Las recomendaciones de uso son criterio de Symmetrical Code.', 'Recommendations on what to use are the judgement of Symmetrical Code.'))}</Sources>
 </Base>

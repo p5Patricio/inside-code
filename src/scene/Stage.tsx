@@ -1,10 +1,11 @@
 import { advance, Canvas, useThree } from '@react-three/fiber';
-import { Component, createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { Component, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { useT } from '@/i18n/react';
 import { c } from '@/i18n/text';
 import { onRepaint, useTheme } from '@/theme/theme';
+import { useSettle } from './motion';
 import { WORLDS, type World, type WorldPalette } from './palette';
 
 interface SceneInfo {
@@ -34,12 +35,14 @@ interface StageProps {
   /** Moves the scene on screen, as a fraction of the stage: [right, down]. */
   shift?: [number, number];
   className?: string;
+  /** Studio lighting for metal, glass and circuit boards. */
+  studio?: boolean;
   children: ReactNode;
 }
 
 const DEFAULT_VIEW: [number, number, number] = [-0.32, 0.82, 1];
 
-export function Stage({ world, bounds, view = DEFAULT_VIEW, label, turnWhenTall = false, shift = [0, 0], className = '', children }: StageProps) {
+export function Stage({ world, bounds, view = DEFAULT_VIEW, label, turnWhenTall = false, shift = [0, 0], className = '', studio = false, children }: StageProps) {
   const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => setSupported(canUseWebGL()), []);
 
@@ -56,7 +59,7 @@ export function Stage({ world, bounds, view = DEFAULT_VIEW, label, turnWhenTall 
             camera={{ fov: 18, near: 1, far: 200 }}
             gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
           >
-            <SceneRoot world={world} bounds={bounds} view={view} turnWhenTall={turnWhenTall} shift={shift}>
+            <SceneRoot world={world} bounds={bounds} view={view} turnWhenTall={turnWhenTall} shift={shift} studio={studio}>
               {children}
             </SceneRoot>
           </Canvas>
@@ -66,7 +69,7 @@ export function Stage({ world, bounds, view = DEFAULT_VIEW, label, turnWhenTall 
   );
 }
 
-function SceneRoot({ world, bounds, view, turnWhenTall, shift, children }: Required<Omit<StageProps, 'label' | 'className'>>) {
+function SceneRoot({ world, bounds, view, turnWhenTall, shift, studio, children }: Required<Omit<StageProps, 'label' | 'className'>>) {
   const size = useThree((s) => s.size);
   const turned = turnWhenTall && size.width / size.height < 1;
   const theme = useTheme();
@@ -79,12 +82,12 @@ function SceneRoot({ world, bounds, view, turnWhenTall, shift, children }: Requi
   return (
     <SceneContext.Provider value={info}>
       <FitCamera bounds={bounds} view={view} turned={turned} shift={shift} />
-      <SoftEnvironment />
+      <SoftEnvironment intensity={studio ? 0.85 : 0.34} />
       <ManualRepaint />
       <hemisphereLight args={['#ffffff', ground, world === 'blue' ? 0.55 : 0.75]} />
       <directionalLight
         castShadow
-        intensity={3}
+        intensity={studio ? 2.2 : 3}
         position={[-reach * 0.55, h + reach * 1.3, reach * 0.75]}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -102,11 +105,13 @@ function SceneRoot({ world, bounds, view, turnWhenTall, shift, children }: Requi
   );
 }
 
-/** Places the camera at the exact distance where the bounds fill the stage. */
+/** Places the camera at the exact distance where the bounds fill the stage, and travels there when they change. */
 function FitCamera({ bounds, view, turned, shift }: { bounds: Bounds; view: [number, number, number]; turned: boolean; shift: [number, number] }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
+  const pose = useRef<{ now: Pose; goal: Pose } | null>(null);
+  const lastSize = useRef(size);
   const key = [...bounds.center, ...bounds.size, ...view, ...shift].join();
 
   useLayoutEffect(() => {
@@ -127,9 +132,12 @@ function FitCamera({ bounds, view, turned, shift }: { bounds: Bounds; view: [num
       distance = Math.max(distance, Math.abs(corner.dot(right)) / tanX + depth, Math.abs(corner.dot(up)) / tanY + depth);
     }
 
-    camera.position.copy(center).addScaledVector(direction, distance * 1.03);
-    camera.up.set(0, 1, 0);
-    camera.lookAt(center);
+    const goal: Pose = { center, position: center.clone().addScaledVector(direction, distance * 1.03) };
+    // A resize is not a camera move: it lands at once.
+    if (!pose.current || lastSize.current !== size) pose.current = { now: { center: goal.center.clone(), position: goal.position.clone() }, goal };
+    else pose.current.goal = goal;
+    lastSize.current = size;
+    aim(camera, pose.current.now);
     camera.aspect = size.width / size.height;
     if (shift[0] || shift[1]) {
       camera.setViewOffset(size.width, size.height, -shift[0] * size.width, -shift[1] * size.height, size.width, size.height);
@@ -142,7 +150,33 @@ function FitCamera({ bounds, view, turned, shift }: { bounds: Bounds; view: [num
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, size, turned, key, invalidate]);
 
+  useSettle((dt, jump) => {
+    if (!pose.current) return false;
+    const { now, goal } = pose.current;
+    const k = jump ? 1 : 1 - Math.exp(-4 * dt);
+    now.center.lerp(goal.center, k);
+    now.position.lerp(goal.position, k);
+    const moving = now.position.distanceTo(goal.position) > 0.004;
+    if (!moving) {
+      now.center.copy(goal.center);
+      now.position.copy(goal.position);
+    }
+    aim(camera, now);
+    return moving;
+  }, [key]);
+
   return null;
+}
+
+interface Pose {
+  center: THREE.Vector3;
+  position: THREE.Vector3;
+}
+
+function aim(camera: THREE.Camera, { center, position }: Pose) {
+  camera.position.copy(position);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(center);
 }
 
 /** Lets a theme change redraw the scene while the browser holds animation frames. */
@@ -152,20 +186,20 @@ function ManualRepaint() {
   return null;
 }
 
-function SoftEnvironment() {
+function SoftEnvironment({ intensity }: { intensity: number }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   useLayoutEffect(() => {
     const generator = new THREE.PMREMGenerator(gl);
     const target = generator.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = target.texture;
-    scene.environmentIntensity = 0.34;
+    scene.environmentIntensity = intensity;
     return () => {
       scene.environment = null;
       target.dispose();
       generator.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, intensity]);
   return null;
 }
 

@@ -16,11 +16,18 @@ describe('content', () => {
     expect(new Set(TYPING_CASES.map((c) => c.caught))).toEqual(new Set(['build', 'run', 'never']));
   });
 
-  it('packaged apps are ordered by size and their parts fill the box', () => {
-    const edges = PACKAGED_APPS.map((a) => a.edge);
-    expect(edges).toEqual([...edges].sort((a, b) => a - b));
-    for (const app of PACKAGED_APPS) {
-      expect(app.parts.reduce((sum, p) => sum + p.share, 0), app.id).toBeCloseTo(1);
+  it('packaged apps are ordered by size and their parts fit on the board without touching', () => {
+    const areas = PACKAGED_APPS.map((a) => a.board[0] * a.board[1]);
+    expect(areas).toEqual([...areas].sort((a, b) => a - b));
+    for (const { id, board, parts } of PACKAGED_APPS) {
+      for (const { area: [x, z, w, d] } of parts) {
+        expect(Math.abs(x) + w / 2, id).toBeLessThan(board[0] / 2 - 0.1);
+        expect(Math.abs(z) + d / 2, id).toBeLessThan(board[1] / 2 - 0.1);
+      }
+      parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
+        const apart = Math.abs(a.area[0] - b.area[0]) - (a.area[2] + b.area[2]) / 2 > 0.08 || Math.abs(a.area[1] - b.area[1]) - (a.area[3] + b.area[3]) / 2 > 0.08;
+        expect(apart, id).toBe(true);
+      }));
     }
   });
 

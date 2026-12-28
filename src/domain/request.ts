@@ -6,45 +6,46 @@ export interface RequestStep {
   id: string;
   title: Copy;
   text: Copy;
+  /** What actually travels or runs at this moment. */
+  message: Copy;
   /** Where the piece is when the step ends. */
   at: Place;
-  carries: 'request' | 'query' | 'data' | 'page' | 'painted';
 }
 
 export const REQUEST_STEPS: RequestStep[] = [
   {
     id: 'ask',
-    title: c('Escribes una dirección', 'You type an address'),
-    text: c('Tu navegador no tiene la página. Arma una petición y la manda por internet: "dame /productos".', 'Your browser does not have the page. It puts together a request and sends it over the internet: "give me /products".'),
+    title: c('Solicitud', 'Request'),
+    text: c('Escribes una dirección y el navegador envía una petición HTTP por internet para pedir ese contenido al servidor.', 'You type an address and the browser sends an HTTP request over the internet to ask the server for that content.'),
+    message: c('GET /productos HTTP/1.1\nHost: tienda.example', 'GET /products HTTP/1.1\nHost: shop.example'),
     at: 'browser',
-    carries: 'request',
   },
   {
     id: 'receive',
-    title: c('El servidor la recibe', 'The server receives it'),
-    text: c('Es otra computadora, que espera peticiones. Ahí corre tu backend: Node.js, Python, Go, Java. Revisa qué pides y si tienes permiso.', 'It is another computer, waiting for requests. Your backend runs there: Node.js, Python, Go, Java. It checks what you ask for and whether you are allowed to see it.'),
+    title: c('Recepción', 'Reception'),
+    text: c('El servidor es otra computadora que espera peticiones. Ahí corre el backend (Node.js, Python, Go, Java), que decide qué código atiende esa dirección y comprueba los permisos.', 'The server is another computer that waits for requests. The backend runs there (Node.js, Python, Go, Java), decides which code handles that address and checks permissions.'),
+    message: c('app.get("/productos", mostrarProductos)', 'app.get("/products", showProducts)'),
     at: 'server',
-    carries: 'request',
   },
   {
     id: 'query',
-    title: c('Consulta la base de datos', 'It asks the database'),
-    text: c('En una tienda, los productos no viven en el código. El servidor los pide a la base de datos, y tu navegador nunca habla con ella directamente.', 'In a store, the products do not live in the code. The server asks the database for them, and your browser never talks to it directly.'),
+    title: c('Consulta de datos', 'Data query'),
+    text: c('Los productos no están en el código, sino en la base de datos. Solo el servidor habla con ella; el navegador nunca lo hace directamente.', 'The products are not in the code but in the database. Only the server talks to it; the browser never does so directly.'),
+    message: c('SELECT nombre, precio FROM productos;', 'SELECT name, price FROM products;'),
     at: 'database',
-    carries: 'query',
   },
   {
     id: 'build',
-    title: c('Arma la respuesta', 'It builds the answer'),
-    text: c('Con los datos en la mano, el servidor construye el HTML. Junto con él viajan los archivos de CSS y JavaScript.', 'With the data in hand, the server builds the HTML. The CSS and JavaScript files travel along with it.'),
+    title: c('Respuesta', 'Response'),
+    text: c('Con esos datos, el servidor genera el HTML y lo devuelve. El navegador pide después los archivos de CSS y JavaScript que ese HTML menciona.', 'With that data, the server generates the HTML and sends it back. The browser then asks for the CSS and JavaScript files that HTML mentions.'),
+    message: c('HTTP/1.1 200 OK\nContent-Type: text/html', 'HTTP/1.1 200 OK\nContent-Type: text/html'),
     at: 'server',
-    carries: 'data',
   },
   {
     id: 'paint',
-    title: c('El navegador la dibuja', 'The browser draws it'),
-    text: c('Llegan las tres piezas y el navegador las encaja: estructura, apariencia y comportamiento.', 'The three pieces arrive and the browser fits them together: structure, appearance and behaviour.'),
+    title: c('Visualización', 'Rendering'),
+    text: c('El navegador interpreta el HTML, le aplica el CSS y ejecuta el JavaScript. Solo entonces ves la página completa y puedes usarla.', 'The browser reads the HTML, applies the CSS and runs the JavaScript. Only then do you see the complete page and can use it.'),
+    message: c('<h1>Productos</h1>\n<button>Comprar</button>', '<h1>Products</h1>\n<button>Buy</button>'),
     at: 'browser',
-    carries: 'painted',
   },
 ];

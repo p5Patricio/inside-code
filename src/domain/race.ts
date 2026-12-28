@@ -9,7 +9,7 @@ export type Strategy = 'interpreted' | 'jit' | 'transpiled' | 'bytecode' | 'nati
 export type RunMode = 'first' | 'again';
 export type Phase = 'waiting' | 'building' | 'running' | 'done';
 
-/** Lines of code (pieces) each program has. */
+/** Instructions each program has. */
 export const PIECES = 6;
 
 /** Lane layout, in scene units along x. */
@@ -27,7 +27,7 @@ const PAUSE = 0.3;
 
 export interface PieceState {
   x: number;
-  /** 0 = sphere (source code), 0.5 = bytecode, 1 = cube (machine code). */
+  /** 0 = source code, 0.5 = bytecode, 1 = machine code. */
   form: number;
   /** 1 = still wearing its types, 0 = plain JavaScript. */
   shell: number;
@@ -188,3 +188,9 @@ export function sampleStatus(plan: LanePlan, t: number): { phase: Phase; arrived
 
 /** True while a station is working on a piece at time t. */
 export const isBusy = (visits: Visit[], t: number) => visits.some((v) => t >= v.from && t < v.until);
+
+/** Form to show: 0 source, 0.5 bytecode, 1 machine code. Only bytecode languages stop halfway. */
+export function shownForm(form: number, strategy: Strategy): 0 | 0.5 | 1 {
+  if (strategy === 'bytecode' && form > 0.25 && form < 0.75) return 0.5;
+  return form > 0.5 ? 1 : 0;
+}

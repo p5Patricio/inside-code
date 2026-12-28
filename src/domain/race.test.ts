@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP, PIECES, TRAY_FRONT, planLane, sampleLane, sampleStatus, type LanePlan } from './race';
+import { GAP, PIECES, TRAY_FRONT, planLane, sampleLane, sampleStatus, type LanePlan, shownForm } from './race';
 
 const gateTimes = (plan: LanePlan) => plan.gateVisits.map((v) => v.until - v.from);
 
@@ -83,5 +83,14 @@ describe('sampleStatus', () => {
     expect(sampleStatus(plan, plan.buildEnd / 2).phase).toBe('building');
     expect(sampleStatus(plan, plan.runStart + 0.01).phase).toBe('running');
     expect(sampleStatus(plan, plan.finish)).toEqual({ phase: 'done', arrived: PIECES });
+  });
+});
+
+describe('shownForm', () => {
+  it('shows intermediate code only for languages that compile to bytecode', () => {
+    expect(shownForm(0.5, 'bytecode')).toBe(0.5);
+    for (const strategy of ['native', 'jit', 'interpreted', 'transpiled'] as const) {
+      for (const form of [0, 0.3, 0.5, 0.7, 1]) expect(shownForm(form, strategy)).not.toBe(0.5);
+    }
   });
 });

@@ -15,7 +15,7 @@ interface ChoicesProps<T extends string> {
   layout?: 'row' | 'stack';
 }
 
-/** Square buttons over native radios: arrow keys and screen readers work for free. */
+/** Outlined options over native radios: arrow keys and screen readers work for free. */
 export function Choices<T extends string>({ legend, showLegend = false, options, value, onChange, layout = 'row' }: ChoicesProps<T>) {
   const name = useId();
   return (
@@ -67,10 +67,27 @@ interface ButtonProps {
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  /** Points forward: the action moves on to something new. */
+  arrow?: boolean;
 }
 
-/** Round and yellow, like the piece it moves. Reserved for actions that run your code. */
-export const RunButton = (props: ButtonProps) => <button type="button" className="button button--run" {...props} />;
+/** Main action of a lesson. */
+export const Button = ({ children, arrow, ...rest }: ButtonProps) => (
+  <button type="button" className="button button--primary" {...rest}>
+    {children}
+    {arrow && <Arrow />}
+  </button>
+);
 
-/** Square, like the machines. */
-export const MachineButton = (props: ButtonProps) => <button type="button" className="button button--machine" {...props} />;
+export const SecondaryButton = ({ children, arrow, ...rest }: ButtonProps) => (
+  <button type="button" className="button button--secondary" {...rest}>
+    {children}
+    {arrow && <Arrow />}
+  </button>
+);
+
+const Arrow = () => (
+  <svg className="button__arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M2.5 8h10M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
